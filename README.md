@@ -82,7 +82,7 @@ Une même adresse e-mail peut s’inscrire à plusieurs soirées, mais une seule
 
 ## Sécurité
 
-- Les clés (base, Resend) restent dans `.env`, côté serveur. La racine web est `public/` : `src/`, `bin/`, `migrations/` et `.env` ne sont pas accessibles depuis le navigateur.
+- Les clés (base, Resend) restent dans `deploy.env` sur ton ordinateur et dans `.env` sur le serveur (lisible par ton compte seul), jamais dans Git. La racine web est `public/` : `src/`, `bin/`, `migrations/` et `.env` ne sont pas accessibles depuis le navigateur.
 - Chaque page organisateur vérifie que la soirée appartient au compte connecté. La base refuse d’attribuer un personnage d’une autre soirée.
 - Mots de passe hashés (`password_hash`), session régénérée à la connexion, déconnexion après 8 h d’inactivité.
 - Limites de tentatives :
@@ -91,18 +91,36 @@ Une même adresse e-mail peut s’inscrire à plusieurs soirées, mais une seule
   - inscription de joueurs : 20 par heure et par adresse IP, plus un piège anti-robot.
 - Jeton CSRF sur tous les formulaires. En-têtes de sécurité stricts (CSP, pas d’iframe).
 
-## Mise en ligne
+## Mise en ligne (`./deploy.sh`)
 
-Hébergement PHP avec PostgreSQL et HTTPS (par exemple alwaysdata) :
+Depuis ton ordinateur, à la racine du projet :
 
-1. Fais pointer la racine web sur `public/`.
-2. Crée `.env` à la racine du projet, **hors de Git**. Mets-y `APP_ENV=production`, `APP_URL=https://…`, `ORGANIZER_SIGNUP_CODE` et la base :
+```bash
+./deploy.sh
+```
 
+1. Lance les tests de bout en bout. S’ils échouent, rien n’est mis en ligne.
+2. Envoie le dernier commit au serveur par SSH. Les modifications non commitées ne partent pas : le script le signale.
+3. Écrit le `.env` du serveur à partir de `deploy.env` : base, clé Resend, code d’invitation.
+4. Applique les migrations, puis remplace l’ancienne version d’un coup. Si une étape échoue, l’ancienne version reste en ligne.
+5. Vérifie que `SITE_URL` sert bien la nouvelle version.
+
+**La première fois :**
+
+1. Copie les réglages, puis complète `deploy.env`. Ce fichier reste sur ton ordinateur et n’est pas versionné.
+
+   ```bash
+   cp deploy.env.example deploy.env
    ```
-   DATABASE_URL=postgres://utilisateur:motdepasse@serveur:5432/base
+
+2. Dans l’admin alwaysdata (*Web > Sites*), crée un site PHP dont le répertoire racine est `/murderparty/public/`.
+3. Pour ne plus taper le mot de passe SSH (une seule fois) :
+
+   ```bash
+   ./deploy.sh --cle
    ```
 
-3. Lance `php bin/migrate.php`.
+`./deploy.sh --sans-tests` saute les tests (déconseillé).
 
 ## Tests
 
