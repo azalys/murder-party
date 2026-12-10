@@ -21,10 +21,10 @@ DATABASE_URL="$TEST_DATABASE_URL" php bin/migrate.php
 DATABASE_URL="$TEST_DATABASE_URL" ORGANIZER_PASSWORD='autre-mot-de-passe' php bin/create-organizer.php autre@example.test
 
 echo "→ Serveurs : $PORT (e-mails écrits dans $OUTBOX) et $FAIL_PORT (Resend injoignable, pour tester les échecs)"
-DATABASE_URL="$TEST_DATABASE_URL" APP_ENV=development MAIL_TRANSPORT=outbox MAIL_OUTBOX_DIR="$OUTBOX" \
+DATABASE_URL="$TEST_DATABASE_URL" APP_ENV=development APP_URL="http://127.0.0.1:$PORT" ORGANIZER_SIGNUP_CODE= MAIL_TRANSPORT=outbox MAIL_OUTBOX_DIR="$OUTBOX" \
   php -S "127.0.0.1:$PORT" -t public >"$WORK/server.log" 2>&1 &
 PID1=$!
-DATABASE_URL="$TEST_DATABASE_URL" APP_ENV=development MAIL_TRANSPORT=resend RESEND_API_KEY=re_test \
+DATABASE_URL="$TEST_DATABASE_URL" APP_ENV=development APP_URL="http://127.0.0.1:$FAIL_PORT" ORGANIZER_SIGNUP_CODE= MAIL_TRANSPORT=resend RESEND_API_KEY=re_test \
   MAIL_FROM='Test <test@example.test>' RESEND_API_URL="http://127.0.0.1:9/emails" \
   php -S "127.0.0.1:$FAIL_PORT" -t public >"$WORK/server-fail.log" 2>&1 &
 PID2=$!
