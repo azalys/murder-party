@@ -93,7 +93,7 @@ try {
     await orga.fill('#password', 'court');
     await orga.fill('#confirm', 'court');
     await orga.click('form button[type=submit]');
-    await orga.getByText('Choisis un mot de passe d’au moins 12 caractères.').waitFor();
+    await orga.getByText('Choisis un mot de passe d’au moins 6 caractères.').waitFor();
     await orga.fill('#password', PASSWORD);
     await orga.fill('#confirm', PASSWORD + 'x');
     await orga.click('form button[type=submit]');
@@ -119,6 +119,18 @@ try {
     await other.click('form button[type=submit]');
     await other.getByText('Un compte existe déjà avec cette adresse.').waitFor();
     await other.context().close();
+  });
+
+  await check('un mot de passe de 6 caractères suffit', async () => {
+    const six = watch(await (await browser.newContext()).newPage());
+    await six.goto(`${BASE}/organisateur/creer-compte.php`);
+    await six.fill('#email', 'six@example.test');
+    await six.fill('#password', 'abc123');
+    await six.fill('#confirm', 'abc123');
+    await six.click('form button[type=submit]');
+    await six.waitForURL(`${BASE}/organisateur/`);
+    await six.getByText('Ton compte est créé.').waitFor();
+    await six.context().close();
   });
 
   await check('déconnexion, mauvais mot de passe, reconnexion', async () => {
@@ -477,6 +489,99 @@ try {
     const res = await pub.goto(publicUrlB);
     assert.equal(res.status(), 404);
     await orga.screenshot({ path: join(SHOTS, '6-liste.png'), fullPage: true });
+  });
+
+  console.log('Scénario prêt à jouer, l’organisateur joue aussi');
+  let partyC;
+  let publicUrlC;
+  await check('création d’une soirée depuis le scénario « futur »', async () => {
+    await orga.goto(`${BASE}/organisateur/`);
+    const scenarioCard = orga.locator('li.scenario', { hasText: 'Silence sur Méridienne' });
+    await scenarioCard.getByRole('button', { name: 'Créer avec ce scénario' }).click();
+    await orga.getByText('Murder party « Silence sur Méridienne » créée avec ses 10 personnages.').waitFor();
+    partyC = partyIdOf(orga.url());
+    publicUrlC = await orga.inputValue('#share-link');
+    assert.match(await orga.inputValue('#organizer_notes'), /MÉTIS/);
+    assert.equal(await orga.locator('#solution').isVisible(), false, 'la solution doit être cachée par défaut');
+    assert.match(await orga.locator('#solution').inputValue(), /Le tueur : Kai Ferreira/);
+    await orga.fill('#event_date', '2027-03-20');
+    await orga.fill('#event_time', '21:00');
+    await orga.fill('#location', 'Station Méridienne (chez Sam)');
+    await orga.getByRole('button', { name: 'Enregistrer' }).click();
+    await orga.getByText('Informations de la soirée enregistrées.').waitFor();
+  });
+
+  await check('10 personnages, dont 4 indispensables en tête', async () => {
+    await orga.goto(`${BASE}/organisateur/personnages.php?soiree=${partyC}`);
+    assert.equal(await orga.locator('li.item').count(), 10);
+    assert.equal(await orga.locator('.badge-essential').count(), 4);
+    for (let i = 0; i < 4; i++) {
+      assert.equal(await orga.locator('li.item').nth(i).locator('.badge-essential').count(), 1, `position ${i + 1}`);
+    }
+  });
+
+  await check('la page publique ne montre ni personnages, ni notes, ni solution', async () => {
+    await pub.goto(publicUrlC);
+    const html = await pub.content();
+    assert.match(html, /Silence sur Méridienne/);
+    for (const secret of ['Kai Ferreira', 'MÉTIS', 'SOLUTION', 'Nour Amrani', 'implant']) {
+      assert.ok(!html.includes(secret), `la page publique contient « ${secret} »`);
+    }
+  });
+
+  await check('l’organisateur s’inscrit comme joueur', async () => {
+    await orga.goto(`${BASE}/organisateur/inscrits.php?soiree=${partyC}`);
+    await orga.fill('#join-first-name', 'Orga');
+    await orga.getByRole('button', { name: 'Je joue aussi' }).click();
+    await orga.getByText('Tu joues aussi !').waitFor();
+    await orga.getByText('(toi)').waitFor();
+    assert.equal(await orga.locator('#join-first-name').count(), 0);
+  });
+
+  for (const [name, email] of [['Zoé', 'zoe@example.test'], ['Yann', 'yann@example.test'], ['Xavi', 'xavi@example.test']]) {
+    await check(`inscription de ${name} (scénario)`, async () => {
+      await register(publicUrlC, name, email);
+      await pub.getByText(confirmation).waitFor();
+    });
+  }
+
+  await check('attribution au hasard : 4 joueurs = les 4 indispensables', async () => {
+    await orga.goto(`${BASE}/organisateur/inscrits.php?soiree=${partyC}`);
+    await orga.getByText('4 personnage(s) indispensable(s) pas encore attribué(s)').waitFor();
+    await orga.getByRole('button', { name: 'Attribuer au hasard (4)' }).click();
+    await orga.getByText('4 rôle(s) attribué(s) au hasard.').waitFor();
+    const badges = await orga.locator('li.participant .badge').allInnerTexts();
+    assert.deepEqual(badges, ['Prêt à envoyer', 'Prêt à envoyer', 'Prêt à envoyer', 'Prêt à envoyer']);
+    await orga.goto(`${BASE}/organisateur/personnages.php?soiree=${partyC}`);
+    const metas = await orga.locator('li.item .meta').allInnerTexts();
+    assert.ok(metas.slice(0, 4).every((m) => m.startsWith('Attribué à')), metas.join(' | '));
+    assert.ok(metas.slice(4).every((m) => m === 'Libre'), metas.join(' | '));
+  });
+
+  await check('les fiches sont masquées pour l’organisateur qui joue', async () => {
+    await orga.getByText('Tu joues dans cette soirée : les fiches sont masquées').waitFor();
+    await orga.locator('li.item').first().getByRole('link', { name: 'Modifier' }).click();
+    await orga.getByText('cette fiche contient des secrets').waitFor();
+    assert.equal(await orga.locator('#secrets').count(), 0);
+    await orga.getByRole('link', { name: 'Afficher la fiche quand même' }).click();
+    assert.equal(await orga.locator('#secrets').count(), 1);
+  });
+
+  await check('l’organisateur reçoit sa propre fiche', async () => {
+    await orga.goto(`${BASE}/organisateur/inscrits.php?soiree=${partyC}`);
+    const mine = orga.locator('li.participant', { hasText: '(toi)' });
+    const role = await mine.locator('select option:checked').innerText();
+    const before = outbox().length;
+    await mine.getByRole('link', { name: 'Envoyer la fiche' }).click();
+    await orga.getByRole('button', { name: 'Confirmer l’envoi' }).click();
+    await orga.getByText(`envoyée à Orga (orga@example.test).`).waitFor();
+    const mails = outbox();
+    assert.equal(mails.length, before + 1);
+    const mail = mails.find((m) => m.to === 'orga@example.test');
+    assert.equal(mail.subject, 'Ta fiche personnage pour Silence sur Méridienne');
+    assert.ok(mail.text.startsWith(`Salut Orga, tu joueras ${role} !`), mail.text.slice(0, 80));
+    assert.match(mail.text, /Samedi 20 mars 2027 à 21h00/);
+    await orga.screenshot({ path: join(SHOTS, '7-scenario.png'), fullPage: true });
   });
 
   await check('aucune erreur JavaScript', async () => {

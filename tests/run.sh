@@ -15,6 +15,9 @@ case "$TEST_DATABASE_URL" in
   *) echo "Par sécurité, le nom de la base de test doit contenir « test »." >&2; exit 1 ;;
 esac
 
+echo "→ Scénarios prêts à jouer"
+php tests/scenarios.php
+
 echo "→ Remise à zéro de la base de test"
 PGOPTIONS='-c client_min_messages=warning' psql "$TEST_DATABASE_URL" -q -v ON_ERROR_STOP=1 -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
 DATABASE_URL="$TEST_DATABASE_URL" php bin/migrate.php
