@@ -32,7 +32,16 @@ page_header('Mes murder parties', $organizer, 'parties');
                     <?= (int) $party['character_count'] ?> personnage<?= $party['character_count'] > 1 ? 's' : '' ?>
                 </p>
             </div>
-            <a class="button button-secondary" href="<?= h(party_url('inscrits.php', $party)) ?>">Ouvrir</a>
+            <div class="item-actions">
+                <a class="button button-secondary" href="<?= h(party_url('inscrits.php', $party)) ?>">Ouvrir</a>
+                <form method="post" action="<?= h(party_url('reglages.php', $party)) ?>"
+                      data-confirm="<?= h('Supprimer « ' . $party['name'] . ' » ? Ses ' . (int) $party['participant_count'] . ' inscrit(s) et ses ' . (int) $party['character_count'] . ' personnage(s) seront supprimés. Impossible à annuler.') ?>">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="confirm_name" value="<?= h($party['name']) ?>">
+                    <button type="submit" class="button button-danger" aria-label="<?= h('Supprimer ' . $party['name']) ?>">Supprimer</button>
+                </form>
+            </div>
         </li>
     <?php endforeach; ?>
     </ul>

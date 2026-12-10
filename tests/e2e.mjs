@@ -66,7 +66,13 @@ const watch = (page, { expect404 = false } = {}) => {
     if (expect404 && /status of 404/.test(m.text())) return;
     if (m.type() === 'error') jsErrors.push(m.text());
   });
-  page.on('dialog', (d) => d.accept());
+  // Confirmations : acceptées, sauf si un test pose page.nextDialog = 'dismiss'.
+  page.on('dialog', (d) => {
+    page.lastDialog = d.message();
+    const answer = page.nextDialog || 'accept';
+    page.nextDialog = null;
+    return answer === 'dismiss' ? d.dismiss() : d.accept();
+  });
   return page;
 };
 const partyIdOf = (url) => new URL(url).searchParams.get('soiree');
@@ -582,6 +588,21 @@ try {
     assert.ok(mail.text.startsWith(`Salut Orga, tu joueras ${role} !`), mail.text.slice(0, 80));
     assert.match(mail.text, /Samedi 20 mars 2027 à 21h00/);
     await orga.screenshot({ path: join(SHOTS, '7-scenario.png'), fullPage: true });
+  });
+
+  await check('suppression depuis la liste des soirées, après confirmation', async () => {
+    await orga.goto(`${BASE}/organisateur/`);
+    const before = await orga.locator('ul.list > li.item').count();
+    const row = orga.locator('li.item', { hasText: 'Silence sur Méridienne' });
+    // Refus de la confirmation : rien n'est supprimé.
+    orga.nextDialog = 'dismiss';
+    await row.getByRole('button', { name: 'Supprimer Silence sur Méridienne' }).click();
+    assert.equal(await orga.locator('ul.list > li.item').count(), before);
+    // Confirmation : la soirée disparaît.
+    await row.getByRole('button', { name: 'Supprimer Silence sur Méridienne' }).click();
+    await orga.getByText('Murder party « Silence sur Méridienne » supprimée').waitFor();
+    assert.match(orga.lastDialog, /4 inscrit\(s\) et ses 10 personnage\(s\)/);
+    assert.equal(await orga.locator('ul.list > li.item').count(), before - 1);
   });
 
   await check('aucune erreur JavaScript', async () => {
