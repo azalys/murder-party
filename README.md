@@ -67,15 +67,26 @@ Ouvre http://localhost:8000, puis clique sur **Créer un compte organisateur**.
 
 Pour essayer sans rien envoyer : `MAIL_TRANSPORT=outbox`. Chaque e-mail est alors écrit en JSON dans `storage/outbox/`.
 
+## Webapp
+
+Le site s’installe sur l’écran d’accueil d’un téléphone (« Ajouter à l’écran d’accueil ») avec son icône (`public/icons/`, régénérées par `node tests/render-icons.mjs public/icons`). Sans connexion, une page claire s’affiche ; les pages privées ne sont jamais mises en cache.
+
 ## Scénarios prêts à jouer
 
 Sur **Mes murder parties**, « Créer avec ce scénario » crée une soirée complète : nom, pitch, 10 fiches personnages, déroulé et solution.
 
 | Thème | Titre | Cadre |
 |---|---|---|
-| Contemporain | Dernière cuvée au Domaine des Saules | Un domaine viticole de Bourgogne, un soir d’orage |
+| Médiéval | Le Banquet de Haute-Roche | Un château enneigé, en 1350 |
 | Renaissance | Le Dernier Carnaval des Moretti | Un bal masqué à Venise, en 1526 |
+| Pirates | La Dernière Nuit de l’Albatros | Un navire pirate dans les Caraïbes, en 1720 |
+| Western | Règlement de comptes à Silver Creek | Un saloon du Nevada, en 1882 |
+| Années folles | Minuit au Lys Pourpre | Un cabaret de Montmartre, en 1926 |
+| Polar années 50 | Coupez ! à l’hôtel Bellerive | Un palace de la Riviera, en 1955 |
+| Contemporain | Dernière cuvée au Domaine des Saules | Un domaine viticole de Bourgogne, un soir d’orage |
 | Futur | Silence sur Méridienne | Une station de recherche en orbite de Mars, en 2187 |
+
+Chaque scénario a une **image de couverture** (`public/covers/`), affichée sur la page d’inscription et dans la liste de l’organisateur, et chaque personnage une **illustration de sa tenue** (`public/avatars/`), envoyée avec sa fiche. Pour une soirée créée avant l’arrivée des avatars : `php bin/attach-avatars.php`.
 
 Chaque scénario se joue **de 4 à 10 joueurs**, et l’un d’eux est le tueur :
 
@@ -154,7 +165,7 @@ Depuis ton ordinateur, à la racine du projet :
 npm install && npm run test:e2e
 ```
 
-Le test vérifie d’abord les scénarios, puis **vide la base** `murderparty_test` et vérifie 54 points dans le navigateur :
+Le test vérifie d’abord les scénarios, puis **vide la base** `murderparty_test` et vérifie 57 points dans le navigateur :
 
 - création de compte depuis le site, connexion ;
 - deux soirées, deux personnages, deux inscriptions, doublon d’e-mail refusé dans une même soirée ;
