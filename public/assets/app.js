@@ -49,3 +49,10 @@ document.addEventListener('click', async (event) => {
     button.textContent = 'Copié !';
     setTimeout(() => { button.textContent = label; }, 2000);
 });
+
+// Webapp : installable sur l'écran d'accueil, page claire hors ligne.
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+}

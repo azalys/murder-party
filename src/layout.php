@@ -17,8 +17,16 @@ function page_header(string $title, ?array $organizer = null, string $active = '
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="dark">
     <title><?= h($title) ?></title>
-    <link rel="stylesheet" href="/assets/app.css?v=3">
-    <script src="/assets/app.js?v=2" defer></script>
+    <meta name="theme-color" content="#141110">
+    <meta name="apple-mobile-web-app-title" content="Murder party">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+    <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="/assets/app.css?v=4">
+    <script src="/assets/app.js?v=3" defer></script>
 </head>
 <body<?= $organizer ? ' class="admin"' : '' ?>>
 <?php if ($organizer): ?>
