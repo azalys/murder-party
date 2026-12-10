@@ -181,7 +181,12 @@ if [ -n "${SITE_URL:-}" ] && command -v curl >/dev/null 2>&1; then
     echo "     Dans l'admin alwaysdata (Web > Sites), mets le répertoire racine du site sur /$DEPLOY_PATH/public/"
     exit 1
   fi
-  PAGE="$(curl -fsS --max-time 15 "${SITE_URL%/}/?t=$RANDOM" 2>/dev/null || true)"
+  # Le cache PHP du serveur peut mettre quelques secondes à voir les nouveaux fichiers.
+  for _ in 1 2 3 4 5 6; do
+    PAGE="$(curl -fsS --max-time 15 "${SITE_URL%/}/?t=$RANDOM" 2>/dev/null || true)"
+    [[ "$PAGE" == *"app.css?v=$VERSION"* ]] && break
+    sleep 3
+  done
   if [[ "$PAGE" == *"app.css?v=$VERSION"* ]]; then
     echo "  ✔ le site répond avec la version $VERSION (PHP et base OK)"
   else
