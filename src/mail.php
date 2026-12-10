@@ -50,6 +50,9 @@ function build_character_email(array $event, array $participant, array $characte
     }
     if ($outfit) {
         $text .= "COMMENT T’HABILLER\n";
+        if (!empty($character['avatar'])) {
+            $text .= 'Exemple de tenue : ' . site_url($character['avatar']) . "\n";
+        }
         foreach ($outfit as [$label, $body]) {
             $text .= "- $label : $body\n";
         }
@@ -93,6 +96,9 @@ function build_character_email(array $event, array $participant, array $characte
         $html .= '<tr><td style="padding:18px 22px;">'
             . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#7a1c2c;border-radius:8px;"><tr><td style="padding:18px 16px;">'
             . '<h2 style="' . $font . 'margin:0 0 10px;font-size:20px;color:#f6efe3;">👗 Comment t’habiller</h2>';
+        if (!empty($character['avatar'])) {
+            $html .= '<p style="margin:0 0 14px;text-align:center;"><img src="' . h(site_url($character['avatar'])) . '" width="260" alt="' . h('Exemple de tenue pour ' . $character['name']) . '" style="display:inline-block;width:260px;max-width:100%;height:auto;border-radius:8px;border:0;"></p>';
+        }
         foreach ($outfit as [$label, $body]) {
             $html .= '<p style="' . $sans . 'margin:0 0 10px;font-size:16px;line-height:1.6;color:#f6efe3;"><strong>' . h($label) . ' :</strong><br>' . $p($body) . '</p>';
         }

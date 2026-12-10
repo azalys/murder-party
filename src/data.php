@@ -73,8 +73,8 @@ function public_party_path(array $party): string
     return '/soiree.php?s=' . rawurlencode($party['slug']);
 }
 
-/** Adresse complète de la page d'inscription, à partager. */
-function public_party_url(array $party): string
+/** Adresse complète d'une page du site (liens à partager, images des e-mails). */
+function site_url(string $path): string
 {
     $base = rtrim(env('APP_URL'), '/');
     $host = $_SERVER['HTTP_HOST'] ?? '';
@@ -83,7 +83,27 @@ function public_party_url(array $party): string
     if ($base === '' || ($host !== '' && strcasecmp((string) parse_url($base, PHP_URL_HOST) . (parse_url($base, PHP_URL_PORT) ? ':' . parse_url($base, PHP_URL_PORT) : ''), $host) !== 0)) {
         $base = (request_is_https() || is_production() ? 'https' : 'http') . '://' . ($host !== '' ? $host : 'localhost');
     }
-    return $base . public_party_path($party);
+    return $base . $path;
+}
+
+/** Adresse complète de la page d'inscription, à partager. */
+function public_party_url(array $party): string
+{
+    return site_url(public_party_path($party));
+}
+
+/** Identifiant de fichier d'un nom : « Dr Nour Amrani » → « dr-nour-amrani ». */
+function slugify(string $value): string
+{
+    $ascii = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $value) ?: $value;
+    return trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($ascii)), '-');
+}
+
+/** Illustration de tenue fournie avec un scénario, si le fichier existe. */
+function scenario_avatar(string $scenarioKey, string $characterName): ?string
+{
+    $path = '/avatars/' . $scenarioKey . '/' . slugify($characterName) . '.webp';
+    return is_file(dirname(__DIR__) . '/public' . $path) ? $path : null;
 }
 
 /** Lien vers une page organisateur d'une soirée. */
@@ -207,11 +227,11 @@ function create_party_from_scenario(int $organizerId, string $key): int
             [$organizerId, new_party_slug(), $scenario['name'], $scenario['pitch'], $scenario['notes'], $scenario['solution'], $key]
         )->fetchColumn();
         $columns = array_keys(CHARACTER_FIELDS);
-        $sql = 'INSERT INTO characters (party_id, position, essential, name, ' . implode(', ', $columns) . ') VALUES ('
-            . implode(', ', array_fill(0, count($columns) + 4, '?')) . ')';
+        $sql = 'INSERT INTO characters (party_id, position, essential, avatar, name, ' . implode(', ', $columns) . ') VALUES ('
+            . implode(', ', array_fill(0, count($columns) + 5, '?')) . ')';
         foreach ($scenario['characters'] as $i => $c) {
             $values = array_map(static fn ($col) => $c[$col], $columns);
-            q($sql, array_merge([$partyId, $i + 1, $c['essential'] ? 'true' : 'false', $c['name']], $values));
+            q($sql, array_merge([$partyId, $i + 1, $c['essential'] ? 'true' : 'false', scenario_avatar($key, $c['name']), $c['name']], $values));
         }
         return $partyId;
     });

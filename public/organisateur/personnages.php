@@ -34,6 +34,7 @@ page_header('Personnages — ' . $party['name'], $organizer, 'characters', $part
     <?php foreach ($characters as $c):
         $url = party_url('personnage.php', $party, ['id' => $c['id']]); ?>
         <li class="card item">
+            <?php if ($c['avatar'] && !$playing): ?><img class="avatar-thumb" src="<?= h($c['avatar']) ?>" alt="" width="56" height="84" loading="lazy"><?php endif; ?>
             <div>
                 <h2 class="item-title"><a href="<?= h($url) ?>"><?= h($c['name']) ?></a>
                     <?php if ($c['essential']): ?><span class="badge badge-essential">Indispensable</span><?php endif; ?></h2>

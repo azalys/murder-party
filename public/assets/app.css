@@ -290,3 +290,12 @@ h3.item-title { font-family: var(--serif); font-weight: normal; color: var(--cre
 details.spoiler { border: 1px dashed var(--bordeaux-light); border-radius: var(--radius); padding: 12px 14px; margin: 0 0 18px; }
 details.spoiler summary { cursor: pointer; color: var(--bordeaux-light); font-weight: 600; min-height: 32px; }
 details.spoiler[open] summary { margin-bottom: 12px; }
+
+/* Avatars de tenue */
+.avatar-thumb { width: 56px; height: 84px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); flex: none; }
+.avatar-thumb + div { flex: 1; min-width: 0; }
+.outfit .avatar { display: block; width: 240px; max-width: 100%; height: auto; margin: 4px auto 8px; border-radius: 10px; }
+
+/* Actions d'une soirée dans la liste */
+.item-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.item-actions form { margin: 0; }

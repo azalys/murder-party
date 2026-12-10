@@ -102,6 +102,10 @@ endif;
         <?php if ($column === OUTFIT_FIELDS[0]): ?>
             <fieldset class="outfit">
             <legend>Comment s’habiller</legend>
+            <?php if (!empty($character['avatar'])): ?>
+                <img class="avatar" src="<?= h($character['avatar']) ?>" alt="Exemple de tenue pour <?= h($character['name']) ?>" width="240" height="360">
+                <p class="help">Cette illustration est envoyée avec la fiche pour aider le joueur à composer sa tenue.</p>
+            <?php endif; ?>
         <?php endif; ?>
         <?php character_textarea($column, $character); ?>
         <?php if ($column === OUTFIT_FIELDS[count(OUTFIT_FIELDS) - 1]): ?>
