@@ -299,3 +299,14 @@ details.spoiler[open] summary { margin-bottom: 12px; }
 /* Actions d'une soirée dans la liste */
 .item-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .item-actions form { margin: 0; }
+
+/* Couvertures de scénario */
+.hero-cover { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 14px; margin: 0 0 20px; border: 1px solid var(--border); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45); }
+.scenario-cover { display: block; width: calc(100% + 2px); height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 10px; margin: 0 0 14px; }
+.party-thumb { width: 96px; height: 64px; object-fit: cover; border-radius: 8px; flex: none; }
+.party-thumb + div { flex: 1; min-width: 0; }
+@media (min-width: 760px) {
+    .scenarios .list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .scenarios .list > li { margin: 0; display: flex; flex-direction: column; }
+    .scenarios .list > li form { margin-top: auto; }
+}

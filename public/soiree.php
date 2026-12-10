@@ -66,8 +66,16 @@ if (is_post()) {
 
 $registered = !$errors && ($_GET['inscrit'] ?? '') === '1';
 
-page_header($event['name']);
+$cover = scenario_cover($event['scenario'] ?? null);
+page_header($event['name'], null, '', null, [
+    'title'       => $event['name'] . ' — murder party',
+    'description' => mb_strimwidth(trim($event['pitch']) !== '' ? $event['pitch'] : 'Inscris-toi et reçois ta fiche personnage par e-mail.', 0, 200, '…'),
+    'image'       => $cover ? site_url($cover) : site_url('/icons/icon-512.png'),
+]);
 ?>
+<?php if ($cover): ?>
+    <img class="hero-cover" src="<?= h($cover) ?>" alt="" width="1200" height="800" fetchpriority="high">
+<?php endif; ?>
 <section class="hero">
     <p class="kicker">Murder party</p>
     <h1><?= h($event['name']) ?></h1>

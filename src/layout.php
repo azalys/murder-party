@@ -5,7 +5,7 @@ declare(strict_types=1);
  * Gabarit HTML commun.
  */
 
-function page_header(string $title, ?array $organizer = null, string $active = '', ?array $party = null): void
+function page_header(string $title, ?array $organizer = null, string $active = '', ?array $party = null, array $share = []): void
 {
     $flashes = take_flashes();
     $current = static fn (string $key): string => $active === $key ? ' aria-current="page"' : '';
@@ -17,6 +17,14 @@ function page_header(string $title, ?array $organizer = null, string $active = '
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="dark">
     <title><?= h($title) ?></title>
+    <?php if ($share): ?>
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="<?= h($share['title']) ?>">
+    <meta property="og:description" content="<?= h($share['description']) ?>">
+    <meta name="description" content="<?= h($share['description']) ?>">
+    <?php if (!empty($share['image'])): ?><meta property="og:image" content="<?= h($share['image']) ?>">
+    <meta name="twitter:card" content="summary_large_image"><?php endif; ?>
+    <?php endif; ?>
     <meta name="theme-color" content="#141110">
     <meta name="apple-mobile-web-app-title" content="Murder party">
     <meta name="mobile-web-app-capable" content="yes">
@@ -25,7 +33,7 @@ function page_header(string $title, ?array $organizer = null, string $active = '
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
     <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-    <link rel="stylesheet" href="/assets/app.css?v=4">
+    <link rel="stylesheet" href="/assets/app.css?v=5">
     <script src="/assets/app.js?v=3" defer></script>
 </head>
 <body<?= $organizer ? ' class="admin"' : '' ?>>

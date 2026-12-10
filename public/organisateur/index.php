@@ -24,6 +24,7 @@ page_header('Mes murder parties', $organizer, 'parties');
     <ul class="list">
     <?php foreach ($parties as $party): ?>
         <li class="card item">
+            <?php if ($cover = scenario_cover($party['scenario'] ?? null)): ?><img class="party-thumb" src="<?= h($cover) ?>" alt="" width="96" height="64" loading="lazy"><?php endif; ?>
             <div>
                 <h2 class="item-title"><a href="<?= h(party_url('inscrits.php', $party)) ?>"><?= h($party['name']) ?></a></h2>
                 <p class="meta">
@@ -53,6 +54,7 @@ page_header('Mes murder parties', $organizer, 'parties');
     <ul class="list">
     <?php foreach (scenarios() as $key => $scenario): ?>
         <li class="card scenario">
+            <?php if ($cover = scenario_cover($key)): ?><img class="scenario-cover" src="<?= h($cover) ?>" alt="" width="600" height="400" loading="lazy"><?php endif; ?>
             <p class="kicker"><?= h($scenario['theme']) ?> · <?= h($scenario['players']) ?></p>
             <h3 class="item-title"><?= h($scenario['name']) ?></h3>
             <p class="pitch-small"><?= h($scenario['pitch']) ?></p>

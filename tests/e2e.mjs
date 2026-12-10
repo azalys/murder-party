@@ -517,9 +517,21 @@ try {
     await orga.getByText('Informations de la soirée enregistrées.').waitFor();
   });
 
+  await check('couvertures de scénario : liste organisateur et page publique', async () => {
+    await orga.goto(`${BASE}/organisateur/`);
+    assert.equal(await orga.locator('li.scenario img.scenario-cover').count(), 8);
+    assert.equal(await orga.locator('li.item', { hasText: 'Silence sur Méridienne' }).locator('img.party-thumb').count(), 1);
+    await pub.goto(publicUrlC);
+    const cover = pub.locator('img.hero-cover');
+    assert.equal(await cover.getAttribute('src'), '/covers/futur.webp');
+    assert.ok(await cover.evaluate((img) => img.complete && img.naturalWidth > 0), 'couverture non chargée');
+    assert.match(await pub.locator('meta[property="og:image"]').getAttribute('content'), /\/covers\/futur\.webp$/);
+  });
+
   await check('10 personnages, dont 4 indispensables en tête', async () => {
     await orga.goto(`${BASE}/organisateur/personnages.php?soiree=${partyC}`);
     assert.equal(await orga.locator('li.item').count(), 10);
+    assert.equal(await orga.locator('img.avatar-thumb').count(), 10);
     assert.equal(await orga.locator('.badge-essential').count(), 4);
     for (let i = 0; i < 4; i++) {
       assert.equal(await orga.locator('li.item').nth(i).locator('.badge-essential').count(), 1, `position ${i + 1}`);
@@ -587,6 +599,8 @@ try {
     assert.equal(mail.subject, 'Ta fiche personnage pour Silence sur Méridienne');
     assert.ok(mail.text.startsWith(`Salut Orga, tu joueras ${role} !`), mail.text.slice(0, 80));
     assert.match(mail.text, /Samedi 20 mars 2027 à 21h00/);
+    assert.match(mail.html, /<img src="http:\/\/127\.0\.0\.1:\d+\/avatars\/futur\/[a-z0-9-]+\.webp"/);
+    assert.match(mail.text, /Exemple de tenue : http:\/\/127\.0\.0\.1:\d+\/avatars\/futur\//);
     await orga.screenshot({ path: join(SHOTS, '7-scenario.png'), fullPage: true });
   });
 
