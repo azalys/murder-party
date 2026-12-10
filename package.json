@@ -1,0 +1,11 @@
+{
+  "name": "murder-party",
+  "private": true,
+  "description": "Outils de test uniquement : l'application elle-même est en PHP, HTML, CSS et JS sans dépendance.",
+  "scripts": {
+    "test:e2e": "bash tests/run.sh"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
+}
