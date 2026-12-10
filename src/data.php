@@ -96,7 +96,19 @@ function public_party_url(array $party): string
 function slugify(string $value): string
 {
     $ascii = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $value) ?: $value;
+    // Selon le système, iconv écrit « è » en « `e » : on retire ces accents isolés.
+    $ascii = str_replace(['`', "'", '^', '~', '"'], '', $ascii);
     return trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($ascii)), '-');
+}
+
+/** Image de couverture d'un scénario (page d'inscription, liste organisateur), si elle existe. */
+function scenario_cover(?string $scenarioKey): ?string
+{
+    if ($scenarioKey === null || !preg_match('/^[a-z-]+$/', $scenarioKey)) {
+        return null;
+    }
+    $path = '/covers/' . $scenarioKey . '.webp';
+    return is_file(dirname(__DIR__) . '/public' . $path) ? $path : null;
 }
 
 /** Illustration de tenue fournie avec un scénario, si le fichier existe. */
@@ -207,7 +219,7 @@ function scenarios(): array
     static $all = null;
     if ($all === null) {
         $all = [];
-        foreach (['contemporain', 'renaissance', 'futur'] as $key) {
+        foreach (['medieval', 'renaissance', 'pirates', 'western', 'annees-folles', 'polar', 'contemporain', 'futur'] as $key) {
             $all[$key] = require __DIR__ . '/scenarios/' . $key . '.php';
         }
     }

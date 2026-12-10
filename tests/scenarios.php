@@ -62,6 +62,10 @@ foreach (scenarios() as $key => $s) {
         expect($confesses === $c['killer'], "$label : aveu du meurtre " . ($c['killer'] ? 'absent' : 'présent à tort'));
     }
     expect(count(array_unique($names)) === 10, "$key : deux personnages ont le même nom");
+    expect(scenario_cover($key) !== null, "$key : couverture public/covers/$key.webp manquante");
+    foreach ($characters as $c) {
+        expect(scenario_avatar($key, $c['name']) !== null, "$key / {$c['name']} : avatar manquant");
+    }
     echo "  ✓ $key : « {$s['name']} », tueur : {$killer['name']}\n";
 }
 
