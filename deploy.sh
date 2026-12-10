@@ -141,7 +141,7 @@ cd ~
 DIR=$1; PHP=$2; VERSION=$3; ENV_LEN=$4
 NEW="$DIR.nouveau"; OLD="$DIR.ancien"
 # En cas d’échec, on retire la version à moitié installée : l’ancienne reste en ligne.
-trap 'rm -rf "$NEW"' EXIT
+trap "rm -rf \"$NEW\"" EXIT
 rm -rf "$NEW"; mkdir -p "$NEW"
 (umask 077 && dd bs=1 count="$ENV_LEN" status=none > "$NEW/.env")
 tar -x -C "$NEW"
