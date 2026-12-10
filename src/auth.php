@@ -58,12 +58,84 @@ function login_organizer(string $email, string $password): ?string
     if (password_needs_rehash($organizer['password_hash'], PASSWORD_DEFAULT)) {
         q('UPDATE organizers SET password_hash = ? WHERE id = ?', [password_hash($password, PASSWORD_DEFAULT), $organizer['id']]);
     }
+    open_organizer_session((int) $organizer['id']);
+    return null;
+}
+
+/**
+ * Crée un compte organisateur depuis le site et le connecte.
+ * @return array<string,string> erreurs par champ (vide si le compte est créé)
+ */
+function register_organizer(string $email, string $password, string $confirm, string $code): array
+{
+    $errors = [];
+    $email = normalize_email($email);
+    if ($email === '' || mb_strlen($email) > MAX_EMAIL || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $errors['email'] = 'Indique une adresse e-mail valide.';
+    }
+    if (mb_strlen($password) < MIN_PASSWORD) {
+        $errors['password'] = 'Choisis un mot de passe d’au moins ' . MIN_PASSWORD . ' caractères.';
+    } elseif (strlen($password) > 1000) {
+        $errors['password'] = 'Mot de passe trop long.';
+    } elseif ($password !== $confirm) {
+        $errors['confirm'] = 'Les deux mots de passe ne correspondent pas.';
+    }
+    $expectedCode = env('ORGANIZER_SIGNUP_CODE');
+    if ($expectedCode !== '' && !hash_equals($expectedCode, $code)) {
+        $errors['code'] = 'Code d’invitation incorrect.';
+    }
+    if ($errors) {
+        return $errors;
+    }
+
+    $bucket = 'signup-orga-ip:' . client_ip();
+    if (throttled($bucket, 5, 3600)) {
+        return ['form' => 'Trop de comptes créés depuis cette connexion. Réessaie dans une heure.'];
+    }
+    record_attempt($bucket);
+
+    try {
+        $id = (int) q(
+            'INSERT INTO organizers (email, password_hash) VALUES (?, ?) RETURNING id',
+            [$email, password_hash($password, PASSWORD_DEFAULT)]
+        )->fetchColumn();
+    } catch (PDOException $e) {
+        if (!is_unique_violation($e)) {
+            throw $e;
+        }
+        return ['email' => 'Un compte existe déjà avec cette adresse. Connecte-toi.'];
+    }
+    open_organizer_session($id);
+    return [];
+}
+
+function signup_requires_code(): bool
+{
+    return env('ORGANIZER_SIGNUP_CODE') !== '';
+}
+
+function open_organizer_session(int $organizerId): void
+{
     start_session();
     session_regenerate_id(true);
-    $_SESSION['organizer_id'] = (int) $organizer['id'];
+    $_SESSION['organizer_id'] = $organizerId;
     $_SESSION['last_activity'] = time();
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
-    return null;
+}
+
+/**
+ * Soirée demandée (?soiree= ou champ soiree), qui doit appartenir à l'organisateur connecté.
+ * Sinon : retour à la liste, sans dire si la soirée existe.
+ */
+function require_party(array $organizer): array
+{
+    $raw = $_GET['soiree'] ?? $_POST['soiree'] ?? '';
+    $party = is_string($raw) && ctype_digit($raw) ? find_party((int) $organizer['id'], (int) $raw) : null;
+    if (!$party) {
+        flash('error', 'Cette murder party est introuvable.');
+        redirect('/organisateur/');
+    }
+    return $party;
 }
 
 function logout_organizer(): void

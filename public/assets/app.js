@@ -33,3 +33,19 @@ window.addEventListener('pageshow', () => {
         if (button) button.disabled = false;
     });
 });
+
+// Bouton « Copier » (lien d'inscription).
+document.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-copy]');
+    if (!button) return;
+    const input = document.querySelector(button.dataset.copy);
+    try {
+        await navigator.clipboard.writeText(input.value);
+    } catch {
+        input.select();
+        document.execCommand('copy');
+    }
+    const label = button.textContent;
+    button.textContent = 'Copié !';
+    setTimeout(() => { button.textContent = label; }, 2000);
+});

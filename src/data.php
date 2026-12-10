@@ -2,7 +2,8 @@
 declare(strict_types=1);
 
 /*
- * Accès aux données : soirée, personnages, inscriptions.
+ * Accès aux données : soirées, personnages, inscriptions.
+ * Toute lecture ou écriture d'un personnage ou d'un inscrit passe par l'id de sa soirée.
  */
 
 /**
@@ -24,18 +25,74 @@ const OUTFIT_FIELDS = ['outfit', 'outfit_colors', 'outfit_simple'];
 
 const MAX_FIRST_NAME = 60;
 const MAX_EMAIL = 254;
+const MIN_PASSWORD = 12;
 
-// ---------------------------------------------------------------- Soirée
+// ---------------------------------------------------------------- Soirées
 
-function event_settings(): array
+/** Soirées d'un organisateur, avec le nombre d'inscrits et de personnages. */
+function organizer_parties(int $organizerId): array
 {
-    return q('SELECT name, pitch, event_date, event_time, location FROM event_settings WHERE id = 1')->fetch();
+    return q(
+        'SELECT p.*,
+                (SELECT count(*) FROM participants x WHERE x.party_id = p.id) AS participant_count,
+                (SELECT count(*) FROM characters c WHERE c.party_id = p.id) AS character_count
+           FROM parties p
+          WHERE p.organizer_id = ?
+          ORDER BY p.event_date DESC NULLS FIRST, p.created_at DESC',
+        [$organizerId]
+    )->fetchAll();
+}
+
+/** Soirée de cet organisateur, ou null (inexistante ou à quelqu'un d'autre). */
+function find_party(int $organizerId, int $partyId): ?array
+{
+    return q('SELECT * FROM parties WHERE id = ? AND organizer_id = ?', [$partyId, $organizerId])->fetch() ?: null;
+}
+
+function find_party_by_slug(string $slug): ?array
+{
+    if (!preg_match('/^[a-z0-9]{6,32}$/', $slug)) {
+        return null;
+    }
+    return q('SELECT * FROM parties WHERE slug = ?', [$slug])->fetch() ?: null;
+}
+
+/** Identifiant public aléatoire : impossible de deviner le lien d'une autre soirée. */
+function new_party_slug(): string
+{
+    $alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
+    $slug = '';
+    for ($i = 0; $i < 12; $i++) {
+        $slug .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+    }
+    return $slug;
+}
+
+function public_party_path(array $party): string
+{
+    return '/soiree.php?s=' . rawurlencode($party['slug']);
+}
+
+/** Adresse complète de la page d'inscription, à partager. */
+function public_party_url(array $party): string
+{
+    $base = rtrim(env('APP_URL'), '/');
+    if ($base === '') {
+        $base = (request_is_https() ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
+    }
+    return $base . public_party_path($party);
+}
+
+/** Lien vers une page organisateur d'une soirée. */
+function party_url(string $page, array $party, array $params = []): string
+{
+    return '/organisateur/' . $page . '?' . http_build_query(['soiree' => $party['id']] + $params);
 }
 
 /** Message d'erreur si la date, l'heure ou le lieu manquent, sinon null. */
-function event_incomplete(array $event): ?string
+function party_incomplete(array $party): ?string
 {
-    if (!$event['event_date'] || !$event['event_time'] || trim($event['location']) === '') {
+    if (!$party['event_date'] || !$party['event_time'] || trim($party['location']) === '') {
         return 'Renseigne la date, l’heure et le lieu de la soirée avant d’envoyer les fiches.';
     }
     return null;
@@ -43,19 +100,21 @@ function event_incomplete(array $event): ?string
 
 // ---------------------------------------------------------------- Personnages
 
-function all_characters(): array
+function all_characters(int $partyId): array
 {
     return q(
         'SELECT c.*, p.id AS participant_id, p.first_name AS participant_first_name
            FROM characters c
            LEFT JOIN participants p ON p.character_id = c.id
-          ORDER BY lower(c.name), c.id'
+          WHERE c.party_id = ?
+          ORDER BY lower(c.name), c.id',
+        [$partyId]
     )->fetchAll();
 }
 
-function find_character(int $id): ?array
+function find_character(int $partyId, int $id): ?array
 {
-    return q('SELECT * FROM characters WHERE id = ?', [$id])->fetch() ?: null;
+    return q('SELECT * FROM characters WHERE id = ? AND party_id = ?', [$id, $partyId])->fetch() ?: null;
 }
 
 // ---------------------------------------------------------------- Inscriptions
@@ -65,24 +124,26 @@ function normalize_email(string $email): string
     return mb_strtolower(trim($email));
 }
 
-function all_participants(): array
+function all_participants(int $partyId): array
 {
     return q(
         'SELECT p.*, c.name AS character_name
            FROM participants p
            LEFT JOIN characters c ON c.id = p.character_id
-          ORDER BY p.created_at, p.id'
+          WHERE p.party_id = ?
+          ORDER BY p.created_at, p.id',
+        [$partyId]
     )->fetchAll();
 }
 
-function find_participant(int $id): ?array
+function find_participant(int $partyId, int $id): ?array
 {
     return q(
         'SELECT p.*, c.name AS character_name
            FROM participants p
            LEFT JOIN characters c ON c.id = p.character_id
-          WHERE p.id = ?',
-        [$id]
+          WHERE p.id = ? AND p.party_id = ?',
+        [$id, $partyId]
     )->fetch() ?: null;
 }
 

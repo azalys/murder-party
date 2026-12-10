@@ -2,107 +2,29 @@
 declare(strict_types=1);
 
 /*
- * Page publique : présentation de la soirée et formulaire d'inscription.
- * Aucune information sur les personnages n'est affichée ici.
+ * Accueil : présentation et accès organisateur.
+ * Les joueurs arrivent directement sur le lien d'inscription de leur soirée.
  */
 
 require dirname(__DIR__) . '/src/bootstrap.php';
 
 send_security_headers();
-start_session();
-
-$event = event_settings();
-$errors = [];
-$values = ['first_name' => '', 'email' => ''];
-
-if (is_post()) {
-    check_csrf();
-    $values['first_name'] = post_string('first_name', MAX_FIRST_NAME + 1);
-    $values['email'] = post_string('email', MAX_EMAIL + 1);
-
-    // Champ piège invisible : rempli uniquement par les robots.
-    if (post_string('website', 200) !== '') {
-        redirect('/?inscrit=1');
-    }
-
-    if ($values['first_name'] === '') {
-        $errors['first_name'] = 'Indique ton prénom.';
-    } elseif (mb_strlen($values['first_name']) > MAX_FIRST_NAME) {
-        $errors['first_name'] = 'Ton prénom est trop long (' . MAX_FIRST_NAME . ' caractères maximum).';
-    }
-    if ($values['email'] === '') {
-        $errors['email'] = 'Indique ton adresse e-mail.';
-    } elseif (mb_strlen($values['email']) > MAX_EMAIL || !filter_var($values['email'], FILTER_VALIDATE_EMAIL)) {
-        $errors['email'] = 'Cette adresse e-mail n’est pas valide.';
-    }
-
-    if (!$errors) {
-        $bucket = 'signup-ip:' . client_ip();
-        if (throttled($bucket, 20, 3600)) {
-            $errors['form'] = 'Trop d’inscriptions depuis cette connexion. Réessaie dans une heure.';
-        } else {
-            record_attempt($bucket);
-            try {
-                q('INSERT INTO participants (first_name, email) VALUES (?, ?)', [$values['first_name'], normalize_email($values['email'])]);
-                redirect('/?inscrit=1');
-            } catch (PDOException $e) {
-                if (!is_unique_violation($e)) {
-                    throw $e;
-                }
-                $errors['email'] = 'Cette adresse e-mail est déjà inscrite pour cette soirée.';
-            }
-        }
-    }
+if (current_organizer()) {
+    redirect('/organisateur/');
 }
 
-$registered = !$errors && ($_GET['inscrit'] ?? '') === '1';
-
-page_header($event['name']);
+page_header('Murder party — organise ta soirée');
 ?>
 <section class="hero">
     <p class="kicker">Murder party</p>
-    <h1><?= h($event['name']) ?></h1>
-    <?php if (trim($event['pitch']) !== ''): ?>
-        <p class="pitch"><?= nl2br(h($event['pitch']), false) ?></p>
-    <?php endif; ?>
-    <dl class="event-facts">
-        <div><dt>Date</dt><dd><?= h(format_event_date($event['event_date'])) ?></dd></div>
-        <div><dt>Heure</dt><dd><?= h(format_event_time($event['event_time'])) ?></dd></div>
-        <div><dt>Lieu</dt><dd><?= trim($event['location']) !== '' ? nl2br(h($event['location']), false) : 'Lieu à venir' ?></dd></div>
-    </dl>
+    <h1>Organise ta murder party</h1>
+    <p class="pitch">Crée ta soirée, écris tes personnages, partage le lien d’inscription, puis envoie à chaque joueur sa fiche par e-mail.</p>
 </section>
 
-<section class="card" aria-labelledby="signup-title">
-<?php if ($registered): ?>
-    <h2 id="signup-title">C’est noté !</h2>
-    <p class="notice notice-success" role="status">Ton inscription est enregistrée. Tu recevras ta fiche personnage par e-mail dès que ton rôle aura été attribué.</p>
-<?php else: ?>
-    <h2 id="signup-title">Je m’inscris</h2>
-    <?php if (isset($errors['form'])): ?>
-        <p class="notice notice-error" role="alert"><?= h($errors['form']) ?></p>
-    <?php endif; ?>
-    <form method="post" action="/" novalidate>
-        <?= csrf_field() ?>
-        <div class="field">
-            <label for="first_name">Prénom</label>
-            <input id="first_name" name="first_name" type="text" required maxlength="<?= MAX_FIRST_NAME ?>" autocomplete="given-name"
-                   value="<?= h($values['first_name']) ?>"<?= isset($errors['first_name']) ? ' aria-invalid="true" aria-describedby="first_name-error"' : '' ?>>
-            <?php if (isset($errors['first_name'])): ?><p class="field-error" id="first_name-error"><?= h($errors['first_name']) ?></p><?php endif; ?>
-        </div>
-        <div class="field">
-            <label for="email">Adresse e-mail</label>
-            <input id="email" name="email" type="email" required maxlength="<?= MAX_EMAIL ?>" autocomplete="email" inputmode="email"
-                   value="<?= h($values['email']) ?>"<?= isset($errors['email']) ? ' aria-invalid="true" aria-describedby="email-error"' : '' ?>>
-            <?php if (isset($errors['email'])): ?><p class="field-error" id="email-error"><?= h($errors['email']) ?></p><?php endif; ?>
-        </div>
-        <div class="trap" aria-hidden="true">
-            <label for="website">Ne pas remplir</label>
-            <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
-        </div>
-        <button type="submit" class="button">Valider mon inscription</button>
-        <p class="help">Ton adresse sert uniquement à t’envoyer ta fiche personnage.</p>
-    </form>
-<?php endif; ?>
+<section class="card narrow center">
+    <p><a class="button" href="/organisateur/creer-compte.php">Créer un compte organisateur</a></p>
+    <p class="switch">Déjà un compte ? <a href="/organisateur/connexion.php">Se connecter</a></p>
+    <p class="help">Tu es joueur ? Utilise le lien d’inscription envoyé par ton organisateur.</p>
 </section>
 <?php
 page_footer();

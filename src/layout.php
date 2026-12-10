@@ -5,9 +5,10 @@ declare(strict_types=1);
  * Gabarit HTML commun.
  */
 
-function page_header(string $title, ?array $organizer = null, string $active = ''): void
+function page_header(string $title, ?array $organizer = null, string $active = '', ?array $party = null): void
 {
     $flashes = take_flashes();
+    $current = static fn (string $key): string => $active === $key ? ' aria-current="page"' : '';
     ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -16,21 +17,26 @@ function page_header(string $title, ?array $organizer = null, string $active = '
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="dark">
     <title><?= h($title) ?></title>
-    <link rel="stylesheet" href="/assets/app.css?v=1">
-    <script src="/assets/app.js?v=1" defer></script>
+    <link rel="stylesheet" href="/assets/app.css?v=2">
+    <script src="/assets/app.js?v=2" defer></script>
 </head>
 <body<?= $organizer ? ' class="admin"' : '' ?>>
 <?php if ($organizer): ?>
 <header class="admin-bar">
-    <nav aria-label="Espace organisateur">
-        <a href="/organisateur/" <?= $active === 'participants' ? 'aria-current="page"' : '' ?>>Inscrits</a>
-        <a href="/organisateur/personnages.php" <?= $active === 'characters' ? 'aria-current="page"' : '' ?>>Personnages</a>
-        <a href="/organisateur/soiree.php" <?= $active === 'event' ? 'aria-current="page"' : '' ?>>Soirée</a>
+    <div class="admin-bar-top">
+        <a class="brand" href="/organisateur/"<?= $current('parties') ?>>Mes murder parties</a>
+        <form method="post" action="/organisateur/deconnexion.php">
+            <?= csrf_field() ?>
+            <button type="submit" class="link-button">Déconnexion</button>
+        </form>
+    </div>
+    <?php if ($party): ?>
+    <nav aria-label="<?= h($party['name']) ?>">
+        <a href="<?= h(party_url('inscrits.php', $party)) ?>"<?= $current('participants') ?>>Inscrits</a>
+        <a href="<?= h(party_url('personnages.php', $party)) ?>"<?= $current('characters') ?>>Personnages</a>
+        <a href="<?= h(party_url('reglages.php', $party)) ?>"<?= $current('event') ?>>Soirée</a>
     </nav>
-    <form method="post" action="/organisateur/deconnexion.php">
-        <?= csrf_field() ?>
-        <button type="submit" class="link-button">Déconnexion</button>
-    </form>
+    <?php endif; ?>
 </header>
 <?php endif; ?>
 <main class="page">

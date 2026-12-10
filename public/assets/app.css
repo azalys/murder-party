@@ -248,15 +248,14 @@ form > .button[type="submit"] { width: 100%; }
     position: sticky;
     top: 0;
     z-index: 10;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 6px 12px;
+    padding: 4px 12px;
     background: rgba(20, 17, 16, 0.95);
     border-bottom: 2px solid var(--bordeaux);
 }
-.admin-bar nav { display: flex; gap: 4px; overflow-x: auto; }
+.admin-bar-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.brand { font-family: var(--serif); color: var(--cream); text-decoration: none; padding: 8px 0; }
+.brand[aria-current="page"] { text-decoration: underline; text-decoration-color: var(--bordeaux-light); }
+.admin-bar nav { display: flex; gap: 4px; overflow-x: auto; border-top: 1px solid var(--border); padding-top: 2px; }
 .admin-bar nav a {
     padding: 10px 10px;
     text-decoration: none;
@@ -266,3 +265,12 @@ form > .button[type="submit"] { width: 100%; }
 }
 .admin-bar nav a[aria-current="page"] { color: var(--cream); background: var(--surface-2); }
 .admin-bar form { margin: 0; }
+
+/* ---- Divers */
+
+.switch { margin: 20px 0 0; color: var(--muted); }
+.center { text-align: center; }
+.center .button { width: 100%; }
+.share input[readonly] { font-size: 14px; color: var(--cream); }
+.share .meta { margin-top: 10px; }
+h3.item-title { font-family: var(--serif); font-weight: normal; color: var(--cream); }

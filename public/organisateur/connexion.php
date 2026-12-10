@@ -38,6 +38,7 @@ page_header('Connexion organisateur');
         </div>
         <button type="submit" class="button">Se connecter</button>
     </form>
+    <p class="switch">Pas encore de compte ? <a href="/organisateur/creer-compte.php">Créer un compte organisateur</a></p>
 </section>
 <?php
 page_footer();
