@@ -1,9 +1,11 @@
 # Murder party
 
-Site pour **une** soirée de murder party :
+Site pour organiser des murder parties, autant que tu veux :
 
-- une page publique d’inscription (prénom + e-mail, sans compte) ;
-- un espace organisateur protégé (`/organisateur/`) pour gérer la soirée, les fiches personnages, l’attribution des rôles et l’envoi de chaque fiche par e-mail.
+- **organisateurs** : chacun crée son compte sur le site, puis ses murder parties. Pour chaque soirée, il écrit les fiches personnages, attribue les rôles et envoie à chaque joueur sa fiche par e-mail ;
+- **joueurs** : ils s’inscrivent sans compte (prénom + e-mail) via le lien d’inscription de la soirée.
+
+Un organisateur ne voit que ses propres soirées. Le lien d’inscription contient un identifiant aléatoire et n’affiche que le nom, le pitch, la date, l’heure et le lieu.
 
 **Technique** : PHP 8.1+ sans framework (extensions `pdo_pgsql`, `curl`, `intl`), HTML, CSS, JavaScript, PostgreSQL 13+. Les e-mails partent par l’API [Resend](https://resend.com). Aucune dépendance PHP ou JS à installer. Node.js et Playwright servent uniquement aux tests.
 
@@ -37,15 +39,17 @@ Site pour **une** soirée de murder party :
    php -S localhost:8000 -t public
    ```
 
-Page publique : http://localhost:8000. Espace organisateur : http://localhost:8000/organisateur/
+Ouvre http://localhost:8000, puis clique sur **Créer un compte organisateur**.
 
-## Créer le compte organisateur
+## Comptes organisateur
 
-```bash
-php bin/create-organizer.php toi@example.fr
-```
+- **Depuis le site** : `/organisateur/creer-compte.php` (e-mail + mot de passe de 12 caractères minimum).
+- **Code d’invitation** : si `ORGANIZER_SIGNUP_CODE` est rempli dans `.env`, il faut ce code pour créer un compte. C’est conseillé en ligne : sans code, n’importe qui pourrait créer un compte et envoyer des e-mails depuis ton domaine.
+- **En ligne de commande**, utile aussi pour changer un mot de passe oublié :
 
-Le mot de passe est demandé au clavier (12 caractères minimum). Relancer la même commande change le mot de passe. Il n’y a pas d’inscription organisateur sur le site.
+  ```bash
+  php bin/create-organizer.php toi@example.fr
+  ```
 
 ## Configurer l’envoi des e-mails (Resend)
 
@@ -59,32 +63,46 @@ Le mot de passe est demandé au clavier (12 caractères minimum). Relancer la m�
    MAIL_FROM="Murder party <murder@ton-domaine.fr>"
    ```
 
-   `MAIL_FROM` doit utiliser le domaine vérifié. `MAIL_REPLY_TO` (facultatif) reçoit les réponses des joueurs.
+   `MAIL_FROM` doit utiliser le domaine vérifié. `MAIL_REPLY_TO` (facultatif) reçoit les réponses des joueurs. `MAIL_DAILY_LIMIT` limite le nombre d’e-mails par organisateur sur 24 h (300 par défaut).
 
 Pour essayer sans rien envoyer : `MAIL_TRANSPORT=outbox`. Chaque e-mail est alors écrit en JSON dans `storage/outbox/`.
 
-## Déroulé
+## Déroulé pour une soirée
 
-1. **Soirée** : nom, pitch sans spoiler, date, heure, lieu. L’envoi des fiches est bloqué tant que la date, l’heure et le lieu manquent.
+1. **Nouvelle murder party** : nom, pitch sans spoiler, date, heure, lieu. La page **Soirée** donne le lien d’inscription à partager.
 2. **Personnages** : une fiche par rôle. Toutes les rubriques sont facultatives sauf le nom.
-3. **Inscrits** : choisis un personnage pour chaque inscrit. Un personnage ne peut être attribué qu’à une seule personne.
-4. **Envoyer la fiche** : un écran récapitule le prénom, l’adresse et le personnage avant l’envoi. En cas d’échec, l’erreur s’affiche avec un bouton « Réessayer l’envoi ». Après un envoi réussi, la date s’affiche avec un bouton « Renvoyer la fiche ». Si tu changes le personnage d’un inscrit, son état revient à « Prêt à envoyer ».
+3. **Inscrits** : choisis un personnage pour chaque inscrit. Un personnage ne peut être attribué qu’à une seule personne, et seulement dans sa soirée.
+4. **Envoyer la fiche** : un écran récapitule le prénom, l’adresse et le personnage avant l’envoi. L’envoi est bloqué tant que la date, l’heure et le lieu manquent.
+   - En cas d’échec, l’erreur s’affiche avec un bouton « Réessayer l’envoi ».
+   - Après un envoi réussi, la date s’affiche avec un bouton « Renvoyer la fiche ».
+   - Si tu changes le personnage d’un inscrit, son état revient à « Prêt à envoyer ».
+5. **Supprimer une murder party** (page Soirée) : recopie son nom pour confirmer. Ses inscrits et ses fiches sont supprimés aussi.
+
+Une même adresse e-mail peut s’inscrire à plusieurs soirées, mais une seule fois par soirée.
 
 ## Sécurité
 
 - Les clés (base, Resend) restent dans `.env`, côté serveur. La racine web est `public/` : `src/`, `bin/`, `migrations/` et `.env` ne sont pas accessibles depuis le navigateur.
-- Les pages organisateur vérifient la session à chaque requête. Les fiches et la liste des inscrits n’apparaissent nulle part ailleurs.
-- Mots de passe hashés (`password_hash`), session régénérée à la connexion, déconnexion après 8 h d’inactivité. Au-delà de 5 erreurs de mot de passe en 15 minutes, la connexion est bloquée.
+- Chaque page organisateur vérifie que la soirée appartient au compte connecté. La base refuse d’attribuer un personnage d’une autre soirée.
+- Mots de passe hashés (`password_hash`), session régénérée à la connexion, déconnexion après 8 h d’inactivité.
+- Limites de tentatives :
+  - connexion : bloquée après 5 erreurs en 15 minutes ;
+  - création de compte : 5 par heure et par adresse IP ;
+  - inscription de joueurs : 20 par heure et par adresse IP, plus un piège anti-robot.
 - Jeton CSRF sur tous les formulaires. En-têtes de sécurité stricts (CSP, pas d’iframe).
-- Inscription : un piège anti-robot et 20 inscriptions par heure au maximum depuis une même adresse IP.
 
 ## Mise en ligne
 
 Hébergement PHP avec PostgreSQL et HTTPS (par exemple alwaysdata) :
 
 1. Fais pointer la racine web sur `public/`.
-2. Crée `.env` à la racine du projet avec `APP_ENV=production`.
-3. Lance `php bin/migrate.php`, puis `php bin/create-organizer.php`.
+2. Crée `.env` à la racine du projet, **hors de Git**. Mets-y `APP_ENV=production`, `APP_URL=https://…`, `ORGANIZER_SIGNUP_CODE` et la base :
+
+   ```
+   DATABASE_URL=postgres://utilisateur:motdepasse@serveur:5432/base
+   ```
+
+3. Lance `php bin/migrate.php`.
 
 ## Tests
 
@@ -92,10 +110,11 @@ Hébergement PHP avec PostgreSQL et HTTPS (par exemple alwaysdata) :
 npm install && npm run test:e2e
 ```
 
-Le test **vide la base** `murderparty_test` puis vérifie 33 points :
+Le test **vide la base** `murderparty_test` puis vérifie 44 points :
 
-- soirée, deux personnages, deux inscriptions, doublon d’e-mail refusé ;
-- attribution unique ;
-- échec d’envoi puis nouvel essai, renvoi ;
-- protection de l’espace organisateur et CSRF ;
+- création de compte depuis le site, connexion ;
+- deux soirées, deux personnages, deux inscriptions, doublon d’e-mail refusé dans une même soirée ;
+- **isolement** : un autre organisateur ne voit ni ne modifie rien ;
+- attribution unique, dans la bonne soirée ;
+- échec d’envoi puis nouvel essai, renvoi, suppression d’une soirée ;
 - **contenu de chaque e-mail** : bon destinataire, sa fiche complète, aucune information de l’autre personnage.
