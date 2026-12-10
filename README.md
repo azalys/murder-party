@@ -139,7 +139,7 @@ Depuis ton ordinateur, à la racine du projet :
    cp deploy.env.example deploy.env
    ```
 
-2. Dans l’admin alwaysdata (*Web > Sites*), crée un site PHP dont le répertoire racine est `/murderparty/public/`.
+2. Dans l’admin alwaysdata (*Web > Sites*), crée un site PHP dont le répertoire racine est `/murder-party/public/`.
 3. Pour ne plus taper le mot de passe SSH (une seule fois) :
 
    ```bash
