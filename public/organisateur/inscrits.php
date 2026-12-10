@@ -15,6 +15,37 @@ $self = party_url('inscrits.php', $party);
 if (is_post()) {
     check_csrf();
     $action = $_POST['action'] ?? '';
+
+    if ($action === 'join') {
+        $firstName = post_string('first_name', MAX_FIRST_NAME);
+        if ($firstName === '') {
+            flash('error', 'Indique ton prénom pour t’inscrire comme joueur.');
+            redirect($self);
+        }
+        try {
+            q('INSERT INTO participants (party_id, first_name, email) VALUES (?, ?, ?)', [$partyId, $firstName, normalize_email($organizer['email'])]);
+            flash('success', 'Tu joues aussi ! Attribue les rôles au hasard pour ne pas savoir qui est le tueur.');
+        } catch (PDOException $e) {
+            if (!is_unique_violation($e)) {
+                throw $e;
+            }
+            flash('info', 'Tu es déjà inscrit·e dans cette soirée.');
+        }
+        redirect($self);
+    }
+
+    if ($action === 'random') {
+        $result = assign_randomly($partyId);
+        if ($result['assigned'] === 0 && $result['missing'] === 0) {
+            flash('info', 'Tous les inscrits ont déjà un personnage.');
+        } elseif ($result['missing'] > 0) {
+            flash('error', $result['assigned'] . ' rôle(s) attribué(s) au hasard. Il manque ' . $result['missing'] . ' personnage(s) : crée d’autres fiches.');
+        } else {
+            flash('success', $result['assigned'] . ' rôle(s) attribué(s) au hasard.');
+        }
+        redirect($self);
+    }
+
     $participantId = post_int('participant_id');
     $participant = $participantId ? find_participant($partyId, $participantId) : null;
     if (!$participant) {
@@ -69,6 +100,9 @@ foreach ($participants as $p) {
     $counts[participant_state($p)[0]]++;
 }
 $partyProblem = party_incomplete($party);
+$me = organizer_participant($party, $organizer);
+$unassignedEssentials = array_filter($characters, static fn ($c) => $c['essential'] && !$c['participant_id']);
+$waiting = $counts['todo'];
 
 page_header('Inscrits — ' . $party['name'], $organizer, 'participants', $party);
 ?>
@@ -90,6 +124,34 @@ page_header('Inscrits — ' . $party['name'], $organizer, 'participants', $party
     <p class="notice notice-info">Aucun personnage pour l’instant. <a href="<?= h(party_url('personnage.php', $party)) ?>">Créer une fiche</a></p>
 <?php endif; ?>
 
+<?php if ($participants && $unassignedEssentials): ?>
+    <p class="notice notice-info"><?= count($unassignedEssentials) ?> personnage(s) indispensable(s) pas encore attribué(s). Ils doivent être joués pour que l’enquête tienne, même à 4 joueurs. L’attribution au hasard les donne en premier.</p>
+<?php endif; ?>
+
+<section class="card tools">
+    <?php if ($waiting > 0 && $characters): ?>
+    <form method="post" action="<?= h($self) ?>" data-confirm="Attribuer au hasard un personnage à chacun des <?= $waiting ?> inscrit(s) sans rôle ?">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="random">
+        <button type="submit" class="button">Attribuer au hasard (<?= $waiting ?>)</button>
+        <p class="help">Personne ne choisit : pratique si tu joues aussi. Les rôles indispensables partent en premier.</p>
+    </form>
+    <?php endif; ?>
+    <?php if (!$me): ?>
+    <form method="post" action="<?= h($self) ?>" class="join">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="join">
+        <label for="join-first-name">Tu joues aussi ? Inscris-toi avec ton adresse (<span class="email"><?= h($organizer['email']) ?></span>)</label>
+        <div class="inline">
+            <input id="join-first-name" name="first_name" type="text" maxlength="<?= MAX_FIRST_NAME ?>" placeholder="Ton prénom" autocomplete="given-name" required>
+            <button type="submit" class="button button-secondary">Je joue aussi</button>
+        </div>
+    </form>
+    <?php else: ?>
+    <p class="meta">Tu joues dans cette soirée (<?= h($me['first_name']) ?>). Évite d’ouvrir les fiches et la solution : utilise l’attribution au hasard.</p>
+    <?php endif; ?>
+</section>
+
 <?php if (!$participants): ?>
     <p class="empty card">Personne n’est encore inscrit. <a href="<?= h(party_url('reglages.php', $party)) ?>">Partage le lien d’inscription</a> !</p>
 <?php else: ?>
@@ -102,7 +164,7 @@ page_header('Inscrits — ' . $party['name'], $organizer, 'participants', $party
     <li class="card participant" id="p<?= (int) $p['id'] ?>">
         <div class="participant-head">
             <div>
-                <h3 class="item-title"><?= h($p['first_name']) ?></h3>
+                <h3 class="item-title"><?= h($p['first_name']) ?><?= $me && (int) $me['id'] === (int) $p['id'] ? ' <span class="you">(toi)</span>' : '' ?></h3>
                 <p class="meta email"><?= h($p['email']) ?></p>
             </div>
             <span class="badge badge-<?= h($stateCode) ?>"><?= h($stateLabel) ?></span>

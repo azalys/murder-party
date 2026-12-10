@@ -25,7 +25,7 @@ const OUTFIT_FIELDS = ['outfit', 'outfit_colors', 'outfit_simple'];
 
 const MAX_FIRST_NAME = 60;
 const MAX_EMAIL = 254;
-const MIN_PASSWORD = 12;
+const MIN_PASSWORD = 6;
 
 // ---------------------------------------------------------------- Soirées
 
@@ -107,7 +107,7 @@ function all_characters(int $partyId): array
            FROM characters c
            LEFT JOIN participants p ON p.character_id = c.id
           WHERE c.party_id = ?
-          ORDER BY lower(c.name), c.id',
+          ORDER BY c.position, lower(c.name), c.id',
         [$partyId]
     )->fetchAll();
 }
@@ -170,4 +170,93 @@ function already_sent_current(array $p): bool
 {
     return $p['last_sent_at'] !== null && $p['character_id'] !== null
         && (int) $p['last_sent_character_id'] === (int) $p['character_id'];
+}
+
+// ---------------------------------------------------------------- Scénarios prêts à jouer
+
+/**
+ * Scénarios fournis avec le site (src/scenarios/*.php), par identifiant.
+ * Chacun : theme, name, pitch, players, notes (déroulé sans spoiler), solution,
+ * characters (dont 4 « essential », un seul « killer »).
+ */
+function scenarios(): array
+{
+    static $all = null;
+    if ($all === null) {
+        $all = [];
+        foreach (['contemporain', 'renaissance', 'futur'] as $key) {
+            $all[$key] = require __DIR__ . '/scenarios/' . $key . '.php';
+        }
+    }
+    return $all;
+}
+
+/** Crée une murder party complète (infos, notes, 10 fiches) à partir d'un scénario ; renvoie son id. */
+function create_party_from_scenario(int $organizerId, string $key): int
+{
+    $scenario = scenarios()[$key] ?? null;
+    if (!$scenario) {
+        throw new InvalidArgumentException('Scénario inconnu');
+    }
+    return transaction(function () use ($organizerId, $key, $scenario) {
+        $partyId = (int) q(
+            'INSERT INTO parties (organizer_id, slug, name, pitch, organizer_notes, solution, scenario) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id',
+            [$organizerId, new_party_slug(), $scenario['name'], $scenario['pitch'], $scenario['notes'], $scenario['solution'], $key]
+        )->fetchColumn();
+        $columns = array_keys(CHARACTER_FIELDS);
+        $sql = 'INSERT INTO characters (party_id, position, essential, name, ' . implode(', ', $columns) . ') VALUES ('
+            . implode(', ', array_fill(0, count($columns) + 4, '?')) . ')';
+        foreach ($scenario['characters'] as $i => $c) {
+            $values = array_map(static fn ($col) => $c[$col], $columns);
+            q($sql, array_merge([$partyId, $i + 1, $c['essential'] ? 'true' : 'false', $c['name']], $values));
+        }
+        return $partyId;
+    });
+}
+
+// ---------------------------------------------------------------- L'organisateur joue aussi
+
+/** Inscription de l'organisateur dans sa propre soirée (même adresse e-mail), ou null. */
+function organizer_participant(array $party, array $organizer): ?array
+{
+    return q(
+        'SELECT * FROM participants WHERE party_id = ? AND lower(email) = lower(?)',
+        [$party['id'], $organizer['email']]
+    )->fetch() ?: null;
+}
+
+/**
+ * Attribue au hasard un personnage libre à chaque inscrit qui n'en a pas :
+ * d'abord les indispensables, puis les autres dans l'ordre prévu.
+ * Personne (pas même l'organisateur) ne choisit qui reçoit quel rôle.
+ * @return array{assigned:int, missing:int}
+ */
+function assign_randomly(int $partyId): array
+{
+    return transaction(function () use ($partyId) {
+        q('SELECT id FROM parties WHERE id = ? FOR UPDATE', [$partyId]);
+        $waiting = q('SELECT id FROM participants WHERE party_id = ? AND character_id IS NULL', [$partyId])->fetchAll(PDO::FETCH_COLUMN);
+        $free = q(
+            'SELECT c.id, c.essential FROM characters c
+              WHERE c.party_id = ? AND NOT EXISTS (SELECT 1 FROM participants p WHERE p.character_id = c.id)
+              ORDER BY c.position, c.id',
+            [$partyId]
+        )->fetchAll();
+        $essential = array_values(array_filter($free, static fn ($c) => $c['essential']));
+        $others = array_values(array_filter($free, static fn ($c) => !$c['essential']));
+        // Les rôles retenus : indispensables d'abord, puis les suivants dans l'ordre.
+        $roles = array_slice(array_merge($essential, $others), 0, count($waiting));
+        $roles = array_column($roles, 'id');
+        for ($i = count($waiting) - 1; $i > 0; $i--) { // mélange imprévisible (random_int)
+            $j = random_int(0, $i);
+            [$waiting[$i], $waiting[$j]] = [$waiting[$j], $waiting[$i]];
+        }
+        foreach ($roles as $i => $characterId) {
+            q(
+                "UPDATE participants SET character_id = ?, send_status = 'none', last_error = NULL WHERE id = ? AND party_id = ?",
+                [$characterId, $waiting[$i], $partyId]
+            );
+        }
+        return ['assigned' => count($roles), 'missing' => count($waiting) - count($roles)];
+    });
 }

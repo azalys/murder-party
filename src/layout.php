@@ -17,7 +17,7 @@ function page_header(string $title, ?array $organizer = null, string $active = '
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="dark">
     <title><?= h($title) ?></title>
-    <link rel="stylesheet" href="/assets/app.css?v=2">
+    <link rel="stylesheet" href="/assets/app.css?v=3">
     <script src="/assets/app.js?v=2" defer></script>
 </head>
 <body<?= $organizer ? ' class="admin"' : '' ?>>

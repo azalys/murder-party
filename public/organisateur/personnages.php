@@ -10,6 +10,8 @@ require dirname(__DIR__, 2) . '/src/bootstrap.php';
 $organizer = require_organizer();
 $party = require_party($organizer);
 $characters = all_characters((int) $party['id']);
+$playing = organizer_participant($party, $organizer) !== null;
+$essentialCount = count(array_filter($characters, static fn ($c) => $c['essential']));
 
 page_header('Personnages — ' . $party['name'], $organizer, 'characters', $party);
 ?>
@@ -18,6 +20,12 @@ page_header('Personnages — ' . $party['name'], $organizer, 'characters', $part
     <a class="button" href="<?= h(party_url('personnage.php', $party)) ?>">Nouveau personnage</a>
 </div>
 <p class="lead"><?= h($party['name']) ?></p>
+<?php if ($essentialCount): ?>
+    <p class="help">Les <?= $essentialCount ?> personnages <strong>indispensables</strong> doivent être joués, même à <?= $essentialCount ?> joueurs. Avec plus de joueurs, ajoute les suivants dans l’ordre de la liste.</p>
+<?php endif; ?>
+<?php if ($playing): ?>
+    <p class="notice notice-info">Tu joues dans cette soirée : les fiches sont masquées pour ne pas te gâcher la partie.</p>
+<?php endif; ?>
 
 <?php if (!$characters): ?>
     <p class="empty card">Aucun personnage pour l’instant. Crée ta première fiche.</p>
@@ -27,7 +35,8 @@ page_header('Personnages — ' . $party['name'], $organizer, 'characters', $part
         $url = party_url('personnage.php', $party, ['id' => $c['id']]); ?>
         <li class="card item">
             <div>
-                <h2 class="item-title"><a href="<?= h($url) ?>"><?= h($c['name']) ?></a></h2>
+                <h2 class="item-title"><a href="<?= h($url) ?>"><?= h($c['name']) ?></a>
+                    <?php if ($c['essential']): ?><span class="badge badge-essential">Indispensable</span><?php endif; ?></h2>
                 <p class="meta"><?= $c['participant_id'] ? 'Attribué à ' . h($c['participant_first_name']) : 'Libre' ?></p>
             </div>
             <a class="button button-secondary" href="<?= h($url) ?>">Modifier</a>

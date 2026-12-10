@@ -37,5 +37,24 @@ page_header('Mes murder parties', $organizer, 'parties');
     <?php endforeach; ?>
     </ul>
 <?php endif; ?>
+
+<section aria-labelledby="scenarios-title" class="scenarios">
+    <h2 id="scenarios-title">Scénarios prêts à jouer</h2>
+    <p class="lead">Une histoire complète, de 4 à 10 joueurs, dont un tueur. Tu peux tout modifier ensuite.</p>
+    <ul class="list">
+    <?php foreach (scenarios() as $key => $scenario): ?>
+        <li class="card scenario">
+            <p class="kicker"><?= h($scenario['theme']) ?> · <?= h($scenario['players']) ?></p>
+            <h3 class="item-title"><?= h($scenario['name']) ?></h3>
+            <p class="pitch-small"><?= h($scenario['pitch']) ?></p>
+            <form method="post" action="/organisateur/scenario.php">
+                <?= csrf_field() ?>
+                <input type="hidden" name="scenario" value="<?= h($key) ?>">
+                <button type="submit" class="button button-secondary">Créer avec ce scénario</button>
+            </form>
+        </li>
+    <?php endforeach; ?>
+    </ul>
+</section>
 <?php
 page_footer();

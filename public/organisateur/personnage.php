@@ -20,7 +20,7 @@ if ($id && !$character) {
     flash('error', 'Ce personnage n’existe pas.');
     redirect($list);
 }
-$character ??= array_fill_keys(array_merge(['name'], array_keys(CHARACTER_FIELDS)), '');
+$character ??= array_fill_keys(array_merge(['name'], array_keys(CHARACTER_FIELDS)), '') + ['essential' => false];
 $assignedTo = $id ? q('SELECT first_name FROM participants WHERE character_id = ? AND party_id = ?', [$id, $partyId])->fetchColumn() : false;
 $self = $id ? party_url('personnage.php', $party, ['id' => $id]) : party_url('personnage.php', $party);
 $error = null;
@@ -39,6 +39,7 @@ if (is_post()) {
     }
 
     $character['name'] = post_string('name', 120);
+    $character['essential'] = ($_POST['essential'] ?? '') === '1';
     foreach (CHARACTER_FIELDS as $column => [, , $max]) {
         $character[$column] = post_string($column, $max, true);
     }
@@ -50,12 +51,13 @@ if (is_post()) {
         $values = array_map(static fn ($c) => $character[$c], $columns);
         if ($id) {
             $set = implode(', ', array_map(static fn ($c) => "$c = ?", $columns));
-            q("UPDATE characters SET name = ?, $set, updated_at = now() WHERE id = ? AND party_id = ?", array_merge([$character['name']], $values, [$id, $partyId]));
+            q("UPDATE characters SET name = ?, essential = ?, $set, updated_at = now() WHERE id = ? AND party_id = ?", array_merge([$character['name'], $character['essential'] ? 'true' : 'false'], $values, [$id, $partyId]));
         } else {
-            $placeholders = implode(', ', array_fill(0, count($columns) + 2, '?'));
+            $placeholders = implode(', ', array_fill(0, count($columns) + 4, '?'));
+            $position = (int) q('SELECT coalesce(max(position), 0) + 1 FROM characters WHERE party_id = ?', [$partyId])->fetchColumn();
             $id = (int) q(
-                'INSERT INTO characters (party_id, name, ' . implode(', ', $columns) . ") VALUES ($placeholders) RETURNING id",
-                array_merge([$partyId, $character['name']], $values)
+                'INSERT INTO characters (party_id, position, essential, name, ' . implode(', ', $columns) . ") VALUES ($placeholders) RETURNING id",
+                array_merge([$partyId, $position, $character['essential'] ? 'true' : 'false', $character['name']], $values)
             )->fetchColumn();
         }
         flash('success', 'Fiche « ' . $character['name'] . ' » enregistrée.');
@@ -64,7 +66,20 @@ if (is_post()) {
 }
 
 $title = $id ? $character['name'] : 'Nouveau personnage';
+// L'organisateur qui joue ne voit pas les fiches sans le demander explicitement.
+$hidden = $id && !is_post() && ($_GET['voir'] ?? '') !== '1' && organizer_participant($party, $organizer) !== null;
 page_header($title, $organizer, 'characters', $party);
+if ($hidden): ?>
+<p class="back"><a href="<?= h($list) ?>">← Tous les personnages</a></p>
+<h1><?= h($title) ?></h1>
+<section class="card">
+    <p>Tu joues dans cette soirée : cette fiche contient des secrets qui pourraient te gâcher la partie.</p>
+    <a class="button button-secondary" href="<?= h(party_url('personnage.php', $party, ['id' => $id, 'voir' => 1])) ?>">Afficher la fiche quand même</a>
+</section>
+<?php
+    page_footer();
+    exit;
+endif;
 ?>
 <p class="back"><a href="<?= h($list) ?>">← Tous les personnages</a></p>
 <h1><?= h($title) ?></h1>
@@ -78,6 +93,10 @@ page_header($title, $organizer, 'characters', $party);
     <div class="field">
         <label for="name">Nom du personnage</label>
         <input id="name" name="name" type="text" required maxlength="120" value="<?= h($character['name']) ?>">
+    </div>
+    <div class="field checkbox">
+        <input id="essential" name="essential" type="checkbox" value="1"<?= $character['essential'] ? ' checked' : '' ?>>
+        <label for="essential">Indispensable : à attribuer même avec peu de joueurs (le tueur et les témoins clés)</label>
     </div>
     <?php foreach (array_keys(CHARACTER_FIELDS) as $column): ?>
         <?php if ($column === OUTFIT_FIELDS[0]): ?>

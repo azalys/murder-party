@@ -274,3 +274,19 @@ form > .button[type="submit"] { width: 100%; }
 .share input[readonly] { font-size: 14px; color: var(--cream); }
 .share .meta { margin-top: 10px; }
 h3.item-title { font-family: var(--serif); font-weight: normal; color: var(--cream); }
+
+/* ---- Scénarios et outils */
+
+.scenarios { margin-top: 40px; }
+.scenario .kicker { margin: 0 0 4px; font-size: 0.75rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--bordeaux-light); }
+.pitch-small { font-family: var(--serif); font-style: italic; color: var(--text); margin: 8px 0 16px; }
+.badge-essential { color: var(--cream); border-color: var(--bordeaux-light); background: rgba(142, 34, 54, 0.4); vertical-align: middle; margin-left: 6px; font-family: var(--sans); }
+.tools form + form, .tools form + p { margin-top: 18px; }
+.join label { display: block; color: var(--cream); font-weight: 600; margin-bottom: 6px; }
+.you { color: var(--muted); font-size: 0.8em; }
+.checkbox { display: flex; gap: 10px; align-items: flex-start; }
+.checkbox input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; accent-color: var(--bordeaux); }
+.checkbox label { font-weight: normal; margin: 0; }
+details.spoiler { border: 1px dashed var(--bordeaux-light); border-radius: var(--radius); padding: 12px 14px; margin: 0 0 18px; }
+details.spoiler summary { cursor: pointer; color: var(--bordeaux-light); font-weight: 600; min-height: 32px; }
+details.spoiler[open] summary { margin-bottom: 12px; }

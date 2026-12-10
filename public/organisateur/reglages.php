@@ -11,7 +11,7 @@ require dirname(__DIR__, 2) . '/src/bootstrap.php';
 $organizer = require_organizer();
 $isNew = !isset($_GET['soiree']) && !isset($_POST['soiree']);
 $party = $isNew
-    ? ['id' => null, 'name' => '', 'pitch' => '', 'event_date' => null, 'event_time' => null, 'location' => '']
+    ? ['id' => null, 'name' => '', 'pitch' => '', 'event_date' => null, 'event_time' => null, 'location' => '', 'organizer_notes' => '', 'solution' => '']
     : require_party($organizer);
 $errors = [];
 
@@ -34,6 +34,8 @@ if (is_post()) {
         'event_date' => post_string('event_date', 10),
         'event_time' => post_string('event_time', 5),
         'location'   => post_string('location', 500, true),
+        'organizer_notes' => post_string('organizer_notes', 20000, true),
+        'solution'   => post_string('solution', 20000, true),
     ]);
     if ($party['name'] === '') {
         $errors['name'] = 'Donne un nom à la murder party.';
@@ -45,17 +47,17 @@ if (is_post()) {
         $errors['event_time'] = 'Heure invalide.';
     }
     if (!$errors) {
-        $values = [$party['name'], $party['pitch'], $party['event_date'] ?: null, $party['event_time'] ?: null, $party['location']];
+        $values = [$party['name'], $party['pitch'], $party['event_date'] ?: null, $party['event_time'] ?: null, $party['location'], $party['organizer_notes'], $party['solution']];
         if ($isNew) {
             $id = (int) q(
-                'INSERT INTO parties (organizer_id, slug, name, pitch, event_date, event_time, location) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id',
+                'INSERT INTO parties (organizer_id, slug, name, pitch, event_date, event_time, location, organizer_notes, solution) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id',
                 array_merge([$organizer['id'], new_party_slug()], $values)
             )->fetchColumn();
             flash('success', 'Murder party « ' . $party['name'] . ' » créée. Ajoute tes personnages, puis partage le lien d’inscription.');
             redirect(party_url('reglages.php', ['id' => $id]));
         }
         q(
-            'UPDATE parties SET name = ?, pitch = ?, event_date = ?, event_time = ?, location = ?, updated_at = now() WHERE id = ? AND organizer_id = ?',
+            'UPDATE parties SET name = ?, pitch = ?, event_date = ?, event_time = ?, location = ?, organizer_notes = ?, solution = ?, updated_at = now() WHERE id = ? AND organizer_id = ?',
             array_merge($values, [$party['id'], $organizer['id']])
         );
         flash('success', 'Informations de la soirée enregistrées.');
@@ -112,6 +114,19 @@ page_header($isNew ? 'Nouvelle murder party' : 'Soirée — ' . $party['name'], 
         <label for="location">Lieu</label>
         <textarea id="location" name="location" rows="2" maxlength="500"><?= h($party['location']) ?></textarea>
     </div>
+    <div class="field">
+        <label for="organizer_notes">Notes de l’organisateur : déroulé (sans spoiler)</label>
+        <p class="help" id="organizer_notes-help">Privé. Comment lancer et animer la partie, sans dévoiler le coupable.</p>
+        <textarea id="organizer_notes" name="organizer_notes" rows="<?= trim($party['organizer_notes']) !== '' ? 14 : 4 ?>" maxlength="20000" aria-describedby="organizer_notes-help"><?= h($party['organizer_notes']) ?></textarea>
+    </div>
+    <details class="spoiler">
+        <summary>Solution (spoiler) : ne l’ouvre pas si tu joues</summary>
+        <div class="field">
+            <label for="solution">Solution</label>
+            <p class="help" id="solution-help">Privé. Qui est le tueur, comment, pourquoi, et les indices qui le prouvent. À lire à la fin de la partie.</p>
+            <textarea id="solution" name="solution" rows="14" maxlength="20000" aria-describedby="solution-help"><?= h($party['solution']) ?></textarea>
+        </div>
+    </details>
     <button type="submit" class="button"><?= $isNew ? 'Créer la murder party' : 'Enregistrer' ?></button>
 </form>
 
