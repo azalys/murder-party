@@ -10,3 +10,6 @@ test-results/
 .DS_Store
 .idea/
 .vscode/
+
+# Réglages de mise en ligne (mots de passe)
+deploy.env
