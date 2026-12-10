@@ -140,16 +140,17 @@ set -euo pipefail
 cd ~
 DIR=$1; PHP=$2; VERSION=$3; ENV_LEN=$4
 NEW="$DIR.nouveau"; OLD="$DIR.ancien"
+# En cas d’échec, on retire la version à moitié installée : l’ancienne reste en ligne.
+trap 'rm -rf "$NEW"' EXIT
 rm -rf "$NEW"; mkdir -p "$NEW"
 (umask 077 && dd bs=1 count="$ENV_LEN" status=none > "$NEW/.env")
 tar -x -C "$NEW"
 echo "$VERSION" > "$NEW/VERSION"
 # Numéro de version dans les adresses CSS/JS : jamais de mélange avec une ancienne version en cache.
-sed -i "s/?v=[A-Za-z0-9-]*\"/?v=$VERSION\"/g" "$NEW/src/layout.php"
+sed -i.bak "s/?v=[A-Za-z0-9-]*\"/?v=$VERSION\"/g" "$NEW/src/layout.php" && rm -f "$NEW/src/layout.php.bak"
 echo "  ✔ fichiers et .env en place"
 echo "▶ Base de données (migrations)"
 if ! (cd "$NEW" && "$PHP" bin/migrate.php 2>&1 | sed "s/^/  /"; exit "${PIPESTATUS[0]}"); then
-  rm -rf "$NEW"
   echo "❌ Les migrations échouent : l’ancienne version reste en ligne." >&2
   echo "   « password authentication failed » : vérifie DB_USER et DB_PASSWORD (entre apostrophes) dans deploy.env." >&2
   echo "   « does not exist » : vérifie DB_NAME et DB_USER dans l’admin alwaysdata (Bases de données > PostgreSQL)." >&2
