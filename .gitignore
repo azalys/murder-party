@@ -1,0 +1,12 @@
+# Configuration locale (mot de passe de la base, clé Resend)
+.env
+
+# E-mails écrits en mode outbox
+storage/
+
+node_modules/
+test-results/
+
+.DS_Store
+.idea/
+.vscode/
