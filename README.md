@@ -43,7 +43,7 @@ Ouvre http://localhost:8000, puis clique sur **Créer un compte organisateur**.
 
 ## Comptes organisateur
 
-- **Depuis le site** : `/organisateur/creer-compte.php` (e-mail + mot de passe de 12 caractères minimum).
+- **Depuis le site** : `/organisateur/creer-compte.php` (e-mail + mot de passe de 6 caractères minimum).
 - **Code d’invitation** : si `ORGANIZER_SIGNUP_CODE` est rempli dans `.env`, il faut ce code pour créer un compte. C’est conseillé en ligne : sans code, n’importe qui pourrait créer un compte et envoyer des e-mails depuis ton domaine.
 - **En ligne de commande**, utile aussi pour changer un mot de passe oublié :
 
@@ -66,6 +66,32 @@ Ouvre http://localhost:8000, puis clique sur **Créer un compte organisateur**.
    `MAIL_FROM` doit utiliser le domaine vérifié. `MAIL_REPLY_TO` (facultatif) reçoit les réponses des joueurs. `MAIL_DAILY_LIMIT` limite le nombre d’e-mails par organisateur sur 24 h (300 par défaut).
 
 Pour essayer sans rien envoyer : `MAIL_TRANSPORT=outbox`. Chaque e-mail est alors écrit en JSON dans `storage/outbox/`.
+
+## Scénarios prêts à jouer
+
+Sur **Mes murder parties**, « Créer avec ce scénario » crée une soirée complète : nom, pitch, 10 fiches personnages, déroulé et solution.
+
+| Thème | Titre | Cadre |
+|---|---|---|
+| Contemporain | Dernière cuvée au Domaine des Saules | Un domaine viticole de Bourgogne, un soir d’orage |
+| Renaissance | Le Dernier Carnaval des Moretti | Un bal masqué à Venise, en 1526 |
+| Futur | Silence sur Méridienne | Une station de recherche en orbite de Mars, en 2187 |
+
+Chaque scénario se joue **de 4 à 10 joueurs**, et l’un d’eux est le tueur :
+
+- **4 personnages indispensables** (le tueur et les témoins clés) suffisent pour résoudre l’enquête. Ils sont en tête de liste, avec un badge.
+- **6 personnages en plus**, à ajouter dans l’ordre : fausses pistes et intrigues secondaires.
+- **Notes de l’organisateur** (page Soirée) : déroulé conseillé et révélations à annoncer, sans spoiler.
+- **Solution** : cachée par défaut, à n’ouvrir qu’à la fin.
+
+Tout reste modifiable. `php tests/scenarios.php` vérifie la cohérence des scénarios : un seul tueur, parmi les indispensables, et toutes les rubriques remplies.
+
+## L’organisateur peut jouer
+
+1. Sur la page **Inscrits**, « Je joue aussi » t’inscrit avec l’adresse de ton compte.
+2. « Attribuer au hasard » donne un rôle à chaque inscrit sans que personne ne choisisse. Les rôles indispensables partent en premier.
+3. Tant que tu joues dans la soirée, les fiches sont masquées. Il faut cliquer sur « Afficher la fiche quand même » pour en lire une.
+4. Pendant la partie, lis les annonces du déroulé sans ouvrir la solution. À la fin, laisse un autre joueur lire la solution.
 
 ## Déroulé pour une soirée
 
@@ -128,11 +154,12 @@ Depuis ton ordinateur, à la racine du projet :
 npm install && npm run test:e2e
 ```
 
-Le test **vide la base** `murderparty_test` puis vérifie 44 points :
+Le test vérifie d’abord les scénarios, puis **vide la base** `murderparty_test` et vérifie 54 points dans le navigateur :
 
 - création de compte depuis le site, connexion ;
 - deux soirées, deux personnages, deux inscriptions, doublon d’e-mail refusé dans une même soirée ;
 - **isolement** : un autre organisateur ne voit ni ne modifie rien ;
 - attribution unique, dans la bonne soirée ;
 - échec d’envoi puis nouvel essai, renvoi, suppression d’une soirée ;
+- soirée créée depuis un scénario, organisateur qui joue, attribution au hasard des 4 rôles indispensables ;
 - **contenu de chaque e-mail** : bon destinataire, sa fiche complète, aucune information de l’autre personnage.
