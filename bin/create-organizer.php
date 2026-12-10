@@ -36,14 +36,14 @@ function ask_hidden(string $prompt): string
 
 $password = getenv('ORGANIZER_PASSWORD') ?: '';
 if ($password === '') {
-    $password = ask_hidden('Mot de passe (12 caractères minimum) : ');
+    $password = ask_hidden('Mot de passe (' . MIN_PASSWORD . ' caractères minimum) : ');
     if ($password !== ask_hidden('Confirme le mot de passe : ')) {
         fwrite(STDERR, "Les deux mots de passe ne correspondent pas.\n");
         exit(1);
     }
 }
-if (mb_strlen($password) < 12) {
-    fwrite(STDERR, "Mot de passe trop court : 12 caractères minimum.\n");
+if (mb_strlen($password) < MIN_PASSWORD) {
+    fwrite(STDERR, 'Mot de passe trop court : ' . MIN_PASSWORD . " caractères minimum.\n");
     exit(1);
 }
 
