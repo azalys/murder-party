@@ -77,8 +77,11 @@ function public_party_path(array $party): string
 function public_party_url(array $party): string
 {
     $base = rtrim(env('APP_URL'), '/');
-    if ($base === '') {
-        $base = (request_is_https() ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
+    $host = $_SERVER['HTTP_HOST'] ?? '';
+    // APP_URL ne sert que s'il désigne bien le site visité : un .env copié depuis
+    // l'ordinateur (APP_URL=http://localhost:8000) ne doit pas donner un lien local.
+    if ($base === '' || ($host !== '' && strcasecmp((string) parse_url($base, PHP_URL_HOST) . (parse_url($base, PHP_URL_PORT) ? ':' . parse_url($base, PHP_URL_PORT) : ''), $host) !== 0)) {
+        $base = (request_is_https() || is_production() ? 'https' : 'http') . '://' . ($host !== '' ? $host : 'localhost');
     }
     return $base . public_party_path($party);
 }
