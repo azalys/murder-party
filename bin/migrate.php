@@ -8,7 +8,12 @@ declare(strict_types=1);
 
 require dirname(__DIR__) . '/src/bootstrap.php';
 
-$pdo = db();
+try {
+    $pdo = db();
+} catch (Throwable $e) {
+    fwrite(STDERR, 'Connexion à la base impossible : ' . preg_replace('/\s+/', ' ', $e->getMessage()) . "\n");
+    exit(1);
+}
 $pdo->exec('CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
 $done = $pdo->query('SELECT name FROM schema_migrations')->fetchAll(PDO::FETCH_COLUMN);
 
