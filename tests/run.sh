@@ -18,7 +18,7 @@ esac
 echo "→ Remise à zéro de la base de test"
 PGOPTIONS='-c client_min_messages=warning' psql "$TEST_DATABASE_URL" -q -v ON_ERROR_STOP=1 -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
 DATABASE_URL="$TEST_DATABASE_URL" php bin/migrate.php
-DATABASE_URL="$TEST_DATABASE_URL" ORGANIZER_PASSWORD='mot-de-passe-de-test' php bin/create-organizer.php orga@example.test
+DATABASE_URL="$TEST_DATABASE_URL" ORGANIZER_PASSWORD='autre-mot-de-passe' php bin/create-organizer.php autre@example.test
 
 echo "→ Serveurs : $PORT (e-mails écrits dans $OUTBOX) et $FAIL_PORT (Resend injoignable, pour tester les échecs)"
 DATABASE_URL="$TEST_DATABASE_URL" APP_ENV=development MAIL_TRANSPORT=outbox MAIL_OUTBOX_DIR="$OUTBOX" \

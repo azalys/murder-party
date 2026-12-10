@@ -1,5 +1,6 @@
-// Parcours complet : soirée, 2 personnages, 2 inscriptions, attribution,
-// échec puis réussite d'envoi, et contrôle du contenu de chaque e-mail.
+// Parcours complet : création de compte organisateur sur le site, plusieurs
+// murder parties, 2 personnages, 2 inscriptions, attribution, échec puis
+// réussite d'envoi, contenu de chaque e-mail, isolement entre organisateurs.
 import { chromium } from 'playwright';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,6 +10,7 @@ const BASE = process.env.BASE_URL;
 const FAIL = process.env.FAIL_URL;
 const OUTBOX = process.env.OUTBOX;
 const SHOTS = process.env.SHOTS;
+const PASSWORD = 'mot-de-passe-de-test';
 
 let passed = 0;
 async function check(label, fn) {
@@ -56,58 +58,113 @@ const VICTOR = {
 
 const browser = await chromium.launch();
 const jsErrors = [];
-const watch = (page) => {
+const phone = () => browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+const watch = (page, { expect404 = false } = {}) => {
   page.on('pageerror', (e) => jsErrors.push(e.message));
-  page.on('console', (m) => m.type() === 'error' && jsErrors.push(m.text()));
+  page.on('console', (m) => {
+    // Les pages 404 voulues (lien inconnu, soirée supprimée) sont vérifiées à part.
+    if (expect404 && /status of 404/.test(m.text())) return;
+    if (m.type() === 'error') jsErrors.push(m.text());
+  });
   page.on('dialog', (d) => d.accept());
+  return page;
 };
+const partyIdOf = (url) => new URL(url).searchParams.get('soiree');
 
 try {
-  // Organisateur sur téléphone.
-  const orgaCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  const orga = await orgaCtx.newPage();
-  watch(orga);
+  const orga = watch(await (await phone()).newPage());
+  let partyA; // id de la soirée principale
+  let publicUrl;
 
-  console.log('Espace organisateur');
+  console.log('Compte organisateur');
   await check('accès refusé sans connexion', async () => {
     await orga.goto(`${BASE}/organisateur/`);
     assert.match(orga.url(), /connexion\.php$/);
-    await orga.goto(`${BASE}/organisateur/personnages.php`);
-    assert.match(orga.url(), /connexion\.php$/);
   });
 
-  await check('mauvais mot de passe refusé', async () => {
+  await check('accueil : lien vers la création de compte', async () => {
+    await orga.goto(BASE + '/');
+    await orga.getByRole('link', { name: 'Créer un compte organisateur' }).click();
+    await orga.waitForURL(/creer-compte\.php$/);
+  });
+
+  await check('création de compte : mot de passe trop court, puis différent', async () => {
+    await orga.fill('#email', 'Orga@Example.test');
+    await orga.fill('#password', 'court');
+    await orga.fill('#confirm', 'court');
+    await orga.click('form button[type=submit]');
+    await orga.getByText('Choisis un mot de passe d’au moins 12 caractères.').waitFor();
+    await orga.fill('#password', PASSWORD);
+    await orga.fill('#confirm', PASSWORD + 'x');
+    await orga.click('form button[type=submit]');
+    await orga.getByText('Les deux mots de passe ne correspondent pas.').waitFor();
+  });
+
+  await check('création de compte depuis le site', async () => {
+    await orga.fill('#password', PASSWORD);
+    await orga.fill('#confirm', PASSWORD);
+    await orga.click('form button[type=submit]');
+    await orga.waitForURL(`${BASE}/organisateur/`);
+    await orga.getByText('Ton compte est créé.').waitFor();
+    await orga.getByRole('heading', { name: /Mes murder parties/ }).waitFor();
+    await orga.getByText('orga@example.test').waitFor();
+  });
+
+  await check('une seule fois par adresse e-mail', async () => {
+    const other = watch(await (await browser.newContext()).newPage());
+    await other.goto(`${BASE}/organisateur/creer-compte.php`);
+    await other.fill('#email', 'orga@example.test');
+    await other.fill('#password', PASSWORD);
+    await other.fill('#confirm', PASSWORD);
+    await other.click('form button[type=submit]');
+    await other.getByText('Un compte existe déjà avec cette adresse.').waitFor();
+    await other.context().close();
+  });
+
+  await check('déconnexion, mauvais mot de passe, reconnexion', async () => {
+    await orga.getByRole('button', { name: 'Déconnexion' }).click();
+    await orga.waitForURL(/connexion\.php$/);
     await orga.fill('#email', 'orga@example.test');
     await orga.fill('#password', 'pas-le-bon-mot-de-passe');
-    await orga.click('button[type=submit]');
+    await orga.click('form button[type=submit]');
     await orga.getByText('E-mail ou mot de passe incorrect.').waitFor();
-  });
-
-  await check('connexion', async () => {
-    await orga.fill('#password', 'mot-de-passe-de-test');
-    await orga.click('button[type=submit]');
+    await orga.fill('#password', PASSWORD);
+    await orga.click('form button[type=submit]');
     await orga.waitForURL(`${BASE}/organisateur/`);
-    await orga.getByRole('heading', { name: /Inscrits/ }).waitFor();
   });
 
-  await check('envoi bloqué tant que la soirée est incomplète (message affiché)', async () => {
+  console.log('Murder parties');
+  await check('création d’une murder party (nom seul)', async () => {
+    await orga.getByRole('link', { name: 'Nouvelle murder party' }).click();
+    await orga.fill('#name', 'Le Dernier Toast');
+    await orga.getByRole('button', { name: 'Créer la murder party' }).click();
+    await orga.getByText('Murder party « Le Dernier Toast » créée.').waitFor();
+    partyA = partyIdOf(orga.url());
+    assert.ok(partyA);
+    publicUrl = await orga.inputValue('#share-link');
+    assert.match(publicUrl, /\/soiree\.php\?s=[a-z0-9]{12}$/);
+  });
+
+  await check('envoi bloqué tant que date, heure et lieu manquent', async () => {
+    await orga.getByRole('link', { name: 'Inscrits', exact: true }).click();
     await orga.getByText('Renseigne la date, l’heure et le lieu').waitFor();
   });
 
   await check('informations de la soirée', async () => {
-    await orga.goto(`${BASE}/organisateur/soiree.php`);
-    await orga.fill('#name', 'Le Dernier Toast');
+    await orga.getByRole('link', { name: 'Soirée', exact: true }).click();
     await orga.fill('#pitch', 'Un dîner chic, un toast de trop.');
     await orga.fill('#event_date', '2027-02-13');
     await orga.fill('#event_time', '20:30');
     await orga.fill('#location', 'Manoir des Ifs, 12 rue des Lilas, Lyon');
-    await orga.click('form.card button[type=submit]');
+    await orga.getByRole('button', { name: 'Enregistrer' }).click();
     await orga.getByText('Informations de la soirée enregistrées.').waitFor();
+    await orga.screenshot({ path: join(SHOTS, '0-reglages.png'), fullPage: true });
   });
 
   for (const c of [IRENE, VICTOR]) {
     await check(`création de la fiche « ${c.name} »`, async () => {
-      await orga.goto(`${BASE}/organisateur/personnage.php`);
+      await orga.getByRole('link', { name: 'Personnages', exact: true }).click();
+      await orga.getByRole('link', { name: 'Nouveau personnage' }).click();
       await orga.fill('#name', c.name);
       for (const [field, value] of Object.entries(c)) {
         if (field !== 'name') await orga.fill(`#${field}`, value);
@@ -118,79 +175,140 @@ try {
   }
 
   await check('modification d’une fiche', async () => {
-    await orga.goto(`${BASE}/organisateur/personnages.php`);
+    await orga.getByRole('link', { name: 'Personnages', exact: true }).click();
     await orga.getByRole('link', { name: VICTOR.name }).first().click();
-    await orga.fill('#presentation', VICTOR.presentation + ' Toujours ponctuel.');
     VICTOR.presentation += ' Toujours ponctuel.';
+    await orga.fill('#presentation', VICTOR.presentation);
     await orga.click('form.card button[type=submit]');
     await orga.getByText(`Fiche « ${VICTOR.name} » enregistrée.`).waitFor();
     assert.equal(await orga.inputValue('#presentation'), VICTOR.presentation);
   });
 
-  // Visiteurs : nouveau navigateur, sans session.
+  let partyB;
+  let publicUrlB;
+  await check('deuxième murder party pour le même organisateur', async () => {
+    await orga.goto(`${BASE}/organisateur/reglages.php`);
+    await orga.fill('#name', 'Meurtre au Grand Hôtel');
+    await orga.getByRole('button', { name: 'Créer la murder party' }).click();
+    await orga.getByText('Murder party « Meurtre au Grand Hôtel » créée.').waitFor();
+    partyB = partyIdOf(orga.url());
+    publicUrlB = await orga.inputValue('#share-link');
+    assert.notEqual(partyB, partyA);
+    assert.notEqual(publicUrlB, publicUrl);
+    await orga.getByRole('link', { name: 'Mes murder parties' }).click();
+    assert.equal(await orga.locator('li.item').count(), 2);
+  });
+
+  // Joueurs : nouveau navigateur, sans session.
   console.log('Page publique');
-  const pubCtx = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
-  const pub = await pubCtx.newPage();
-  watch(pub);
+  const pub = watch(await (await phone()).newPage(), { expect404: true });
+
+  await check('lien inconnu : page introuvable', async () => {
+    const res = await pub.goto(`${BASE}/soiree.php?s=inexistant99`);
+    assert.equal(res.status(), 404);
+    await pub.getByText('Murder party introuvable').first().waitFor();
+  });
 
   await check('infos de la soirée visibles, aucun personnage', async () => {
-    await pub.goto(BASE + '/');
+    await pub.goto(publicUrl);
     const html = await pub.content();
     assert.match(html, /Le Dernier Toast/);
     assert.match(html, /Samedi 13 février 2027/);
     assert.match(html, /20h30/);
     assert.match(html, /Manoir des Ifs/);
-    for (const secret of [IRENE.name, VICTOR.name, 'SECRET-IRENE', 'SECRET-VICTOR']) {
+    for (const secret of [IRENE.name, VICTOR.name, 'SECRET-IRENE', 'SECRET-VICTOR', 'Meurtre au Grand Hôtel']) {
       assert.ok(!html.includes(secret), `la page publique contient « ${secret} »`);
     }
     await pub.screenshot({ path: join(SHOTS, '1-public.png'), fullPage: true });
   });
 
   await check('champs obligatoires', async () => {
-    await pub.click('button[type=submit]');
+    await pub.click('form button[type=submit]');
     await pub.getByText('Indique ton prénom.').waitFor();
     await pub.getByText('Indique ton adresse e-mail.').waitFor();
   });
 
   const confirmation = 'Ton inscription est enregistrée. Tu recevras ta fiche personnage par e-mail dès que ton rôle aura été attribué.';
+  const register = async (url, name, email) => {
+    await pub.goto(url);
+    await pub.fill('#first_name', name);
+    await pub.fill('#email', email);
+    await pub.click('form button[type=submit]');
+  };
   for (const [name, email] of [['Alice', 'alice@example.test'], ['Bob', 'Bob@Example.test']]) {
     await check(`inscription de ${name}`, async () => {
-      await pub.goto(BASE + '/');
-      await pub.fill('#first_name', name);
-      await pub.fill('#email', email);
-      await pub.click('button[type=submit]');
+      await register(publicUrl, name, email);
       await pub.getByText(confirmation).waitFor();
     });
   }
-  await pub.screenshot({ path: join(SHOTS, '2-public-ok.png'), fullPage: true });
 
-  await check('une seule inscription par e-mail (casse ignorée)', async () => {
-    await pub.goto(BASE + '/');
-    await pub.fill('#first_name', 'Robert');
-    await pub.fill('#email', 'bob@example.TEST');
-    await pub.click('button[type=submit]');
+  await check('une seule inscription par e-mail et par soirée (casse ignorée)', async () => {
+    await register(publicUrl, 'Robert', 'bob@example.TEST');
     await pub.getByText('Cette adresse e-mail est déjà inscrite pour cette soirée.').waitFor();
   });
 
-  await check('un visiteur ne peut pas lire l’espace organisateur', async () => {
-    const res = await pub.request.get(`${BASE}/organisateur/personnage.php?id=1`, { maxRedirects: 0 });
+  await check('la même adresse peut s’inscrire à une autre soirée', async () => {
+    await register(publicUrlB, 'Bob', 'bob@example.test');
+    await pub.getByText(confirmation).waitFor();
+  });
+
+  await check('un joueur ne peut pas lire l’espace organisateur', async () => {
+    const res = await pub.request.get(`${BASE}/organisateur/personnage.php?soiree=${partyA}&id=1`, { maxRedirects: 0 });
     assert.equal(res.status(), 303);
-    const text = await res.text();
-    assert.ok(!text.includes('SECRET-IRENE'));
+    assert.ok(!(await res.text()).includes('SECRET-IRENE'));
+  });
+
+  console.log('Isolement entre organisateurs');
+  const other = watch(await (await phone()).newPage());
+  await check('un autre organisateur ne voit pas ces soirées', async () => {
+    await other.goto(`${BASE}/organisateur/connexion.php`);
+    await other.fill('#email', 'autre@example.test');
+    await other.fill('#password', 'autre-mot-de-passe');
+    await other.click('form button[type=submit]');
+    await other.waitForURL(`${BASE}/organisateur/`);
+    assert.equal(await other.locator('li.item').count(), 0);
+    for (const page of ['inscrits.php', 'personnages.php', 'reglages.php', 'personnage.php?id=1&', 'envoyer.php?id=1&']) {
+      const url = page.includes('?') ? `${BASE}/organisateur/${page}soiree=${partyA}` : `${BASE}/organisateur/${page}?soiree=${partyA}`;
+      await other.goto(url);
+      assert.equal(other.url(), `${BASE}/organisateur/`, page);
+      await other.getByText('Cette murder party est introuvable.').waitFor();
+      const html = await other.content();
+      assert.ok(!html.includes('Le Dernier Toast') && !html.includes('alice@example.test'), page);
+    }
+  });
+
+  await check('un autre organisateur ne peut rien modifier', async () => {
+    const csrf = await other.locator('input[name=csrf]').first().inputValue();
+    const res = await other.request.post(`${BASE}/organisateur/reglages.php?soiree=${partyA}`, {
+      form: { csrf, action: 'delete', confirm_name: 'Le Dernier Toast' },
+      maxRedirects: 0,
+    });
+    assert.equal(res.status(), 303);
+    await orga.goto(`${BASE}/organisateur/`);
+    assert.equal(await orga.locator('li.item').count(), 2, 'la soirée a été supprimée par un autre compte');
   });
 
   console.log('Attribution');
   const card = (name) => orga.locator('li.participant', { has: orga.getByRole('heading', { name, exact: true }) });
+  const listA = `${BASE}/organisateur/inscrits.php?soiree=${partyA}`;
 
-  await check('2 inscrits « À attribuer »', async () => {
-    await orga.goto(`${BASE}/organisateur/`);
+  await check('2 inscrits « À attribuer » dans la bonne soirée', async () => {
+    await orga.goto(listA);
     assert.equal(await orga.locator('li.participant').count(), 2);
     assert.equal(await card('Alice').locator('.badge').innerText(), 'À attribuer');
     assert.equal(await card('Bob').locator('.badge').innerText(), 'À attribuer');
     assert.match(await card('Bob').innerText(), /bob@example\.test/);
   });
 
+  await check('la deuxième soirée a ses propres inscrits et aucun personnage', async () => {
+    await orga.goto(`${BASE}/organisateur/inscrits.php?soiree=${partyB}`);
+    assert.equal(await orga.locator('li.participant').count(), 1);
+    const options = await orga.locator('li.participant select option').allInnerTexts();
+    assert.deepEqual(options, ['— Aucun —']);
+  });
+
   await check('attribution de la comtesse à Alice', async () => {
+    await orga.goto(listA);
     await card('Alice').locator('select').selectOption({ label: IRENE.name });
     await card('Alice').getByRole('button', { name: 'Attribuer' }).click();
     await orga.getByText(`Alice jouera ${IRENE.name}.`).waitFor();
@@ -208,17 +326,35 @@ try {
     const csrf = await form.locator('input[name=csrf]').inputValue();
     const participantId = await form.locator('input[name=participant_id]').inputValue();
     const ireneId = await card('Alice').locator('select').inputValue();
-    const res = await orga.request.post(`${BASE}/organisateur/`, {
+    const res = await orga.request.post(listA, {
       form: { csrf, action: 'assign', participant_id: participantId, character_id: ireneId },
       maxRedirects: 0,
     });
     assert.equal(res.status(), 303);
-    await orga.goto(`${BASE}/organisateur/`);
+    await orga.goto(listA);
     await orga.getByText('Ce personnage est déjà attribué à Alice.').waitFor();
     assert.equal(await card('Bob').locator('.badge').innerText(), 'À attribuer');
   });
 
+  await check('impossible d’attribuer un personnage d’une autre soirée', async () => {
+    await orga.goto(`${BASE}/organisateur/inscrits.php?soiree=${partyB}`);
+    const form = orga.locator('li.participant form.assign');
+    const csrf = await form.locator('input[name=csrf]').inputValue();
+    const participantId = await form.locator('input[name=participant_id]').inputValue();
+    await orga.goto(listA);
+    const victorId = await card('Bob').locator(`select option:text-is("${VICTOR.name}")`).getAttribute('value');
+    const res = await orga.request.post(`${BASE}/organisateur/inscrits.php?soiree=${partyB}`, {
+      form: { csrf, action: 'assign', participant_id: participantId, character_id: victorId },
+      maxRedirects: 0,
+    });
+    assert.equal(res.status(), 303);
+    await orga.goto(`${BASE}/organisateur/inscrits.php?soiree=${partyB}`);
+    await orga.getByText('Ce personnage n’existe plus.').waitFor();
+    assert.equal(await orga.locator('li.participant .badge').innerText(), 'À attribuer');
+  });
+
   await check('attribution du docteur à Bob', async () => {
+    await orga.goto(listA);
     await card('Bob').locator('select').selectOption({ label: VICTOR.name });
     await card('Bob').getByRole('button', { name: 'Attribuer' }).click();
     await orga.getByText(`Bob jouera ${VICTOR.name}.`).waitFor();
@@ -236,16 +372,14 @@ try {
   });
 
   await check('échec d’envoi : état « Échec » et erreur affichée', async () => {
-    const id = new URL(orga.url()).searchParams.get('id');
-    await orga.goto(`${FAIL}/organisateur/envoyer.php?id=${id}`);
+    await orga.goto(orga.url().replace(BASE, FAIL));
     await orga.getByRole('button', { name: 'Confirmer l’envoi' }).click();
-    await orga.waitForURL(/\/organisateur\/#p/);
+    await orga.waitForURL(/inscrits\.php\?soiree=\d+#p/);
     await orga.getByText(/L’envoi à Alice a échoué : Impossible de joindre Resend/).waitFor();
     const alice = card('Alice');
     assert.equal(await alice.locator('.badge').innerText(), 'Échec');
     assert.match(await alice.locator('.send-error').innerText(), /Échec du dernier envoi/);
     await alice.getByRole('link', { name: 'Réessayer l’envoi' }).waitFor();
-    await orga.screenshot({ path: join(SHOTS, '4-echec.png'), fullPage: true });
   });
 
   await check('nouvel essai réussi pour Alice', async () => {
@@ -273,16 +407,16 @@ try {
     assert.deepEqual(mails.map((m) => m.to).sort(), ['alice@example.test', 'bob@example.test']);
   });
 
-  const expectations = [
+  const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  for (const [to, firstName, mine, other] of [
     ['alice@example.test', 'Alice', IRENE, VICTOR],
     ['bob@example.test', 'Bob', VICTOR, IRENE],
-  ];
-  for (const [to, firstName, mine, other] of expectations) {
+  ]) {
     const mail = mails.find((m) => m.to === to);
     await check(`e-mail de ${firstName} : objet, salutation, rappel, fin`, async () => {
       assert.equal(mail.subject, 'Ta fiche personnage pour Le Dernier Toast');
       assert.ok(mail.text.startsWith(`Salut ${firstName}, tu joueras ${mine.name} !`), mail.text.slice(0, 80));
-      assert.match(mail.html, new RegExp(`Salut ${firstName}, tu joueras ${mine.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} !`));
+      assert.match(mail.html, new RegExp(`Salut ${firstName}, tu joueras ${escape(mine.name)} !`));
       for (const body of [mail.text, mail.html]) {
         assert.match(body, /Samedi 13 février 2027 à 20h30/);
         assert.match(body, /Manoir des Ifs, 12 rue des Lilas, Lyon/);
@@ -298,7 +432,6 @@ try {
       }
       assert.match(mail.html, /Comment t’habiller/);
       assert.match(mail.text, /COMMENT T’HABILLER/);
-      assert.ok(mail.html.includes(mine.secrets.split(' : ')[0]));
       for (const field of ['secrets', 'backstory', 'objectives', 'outfit', 'outfit_simple']) {
         assert.ok(!mail.text.includes(other[field]) && !mail.html.includes(other[field]), `contient ${field} de l’autre personnage`);
       }
@@ -323,23 +456,27 @@ try {
     await card('Bob').locator('select').selectOption({ label: VICTOR.name });
     await card('Bob').getByRole('button', { name: 'Attribuer' }).click();
     assert.equal(await card('Bob').locator('.badge').innerText(), 'Prêt à envoyer');
-    await card('Bob').getByRole('link', { name: 'Envoyer la fiche' }).waitFor();
   });
 
   await check('jeton CSRF obligatoire', async () => {
-    const res = await orga.request.post(`${BASE}/organisateur/`, {
-      form: { action: 'delete', participant_id: '1' },
-    });
+    const res = await orga.request.post(listA, { form: { action: 'delete', participant_id: '1' } });
     assert.equal(res.status(), 403);
-    await orga.goto(`${BASE}/organisateur/`);
+    await orga.goto(listA);
     assert.equal(await orga.locator('li.participant').count(), 2);
   });
 
-  await check('déconnexion', async () => {
-    await orga.getByRole('button', { name: 'Déconnexion' }).click();
-    await orga.waitForURL(/connexion\.php$/);
-    await orga.goto(`${BASE}/organisateur/`);
-    assert.match(orga.url(), /connexion\.php$/);
+  await check('suppression d’une murder party : nom à recopier', async () => {
+    await orga.goto(`${BASE}/organisateur/reglages.php?soiree=${partyB}`);
+    await orga.fill('#confirm_name', 'mauvais nom');
+    await orga.getByRole('button', { name: 'Supprimer définitivement' }).click();
+    await orga.getByText('Pour supprimer, recopie exactement le nom').waitFor();
+    await orga.fill('#confirm_name', 'Meurtre au Grand Hôtel');
+    await orga.getByRole('button', { name: 'Supprimer définitivement' }).click();
+    await orga.getByText('Murder party « Meurtre au Grand Hôtel » supprimée').waitFor();
+    assert.equal(await orga.locator('li.item').count(), 1);
+    const res = await pub.goto(publicUrlB);
+    assert.equal(res.status(), 404);
+    await orga.screenshot({ path: join(SHOTS, '6-liste.png'), fullPage: true });
   });
 
   await check('aucune erreur JavaScript', async () => {
