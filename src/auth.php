@@ -1,0 +1,74 @@
+<?php
+declare(strict_types=1);
+
+/*
+ * Authentification de l'organisateur : e-mail + mot de passe (hash bcrypt/argon),
+ * session PHP régénérée à la connexion, expiration après inactivité.
+ */
+
+function current_organizer(): ?array
+{
+    start_session();
+    $id = $_SESSION['organizer_id'] ?? null;
+    if (!is_int($id)) {
+        return null;
+    }
+    if (($_SESSION['last_activity'] ?? 0) < time() - SESSION_IDLE_SECONDS) {
+        logout_organizer();
+        return null;
+    }
+    $organizer = q('SELECT id, email FROM organizers WHERE id = ?', [$id])->fetch();
+    if (!$organizer) {
+        logout_organizer();
+        return null;
+    }
+    $_SESSION['last_activity'] = time();
+    return $organizer;
+}
+
+/** À appeler en tête de chaque page de l'espace organisateur. */
+function require_organizer(): array
+{
+    send_security_headers(true);
+    $organizer = current_organizer();
+    if (!$organizer) {
+        flash('info', 'Connecte-toi pour accéder à l’espace organisateur.');
+        redirect('/organisateur/connexion.php');
+    }
+    return $organizer;
+}
+
+/** Vérifie les identifiants ; renvoie un message d'erreur ou null si la connexion réussit. */
+function login_organizer(string $email, string $password): ?string
+{
+    $email = normalize_email($email);
+    $ipBucket = 'login-ip:' . client_ip();
+    $emailBucket = 'login-email:' . $email;
+    if (throttled($ipBucket, 20, 900) || throttled($emailBucket, 5, 900)) {
+        return 'Trop de tentatives. Réessaie dans 15 minutes.';
+    }
+    $organizer = q('SELECT id, password_hash FROM organizers WHERE lower(email) = ?', [$email])->fetch();
+    // Vérifie un hash même si le compte n'existe pas, pour un temps de réponse comparable.
+    $hash = $organizer['password_hash'] ?? password_hash(random_bytes(16), PASSWORD_DEFAULT);
+    if (!password_verify($password, $hash) || !$organizer) {
+        record_attempt($ipBucket);
+        record_attempt($emailBucket);
+        return 'E-mail ou mot de passe incorrect.';
+    }
+    if (password_needs_rehash($organizer['password_hash'], PASSWORD_DEFAULT)) {
+        q('UPDATE organizers SET password_hash = ? WHERE id = ?', [password_hash($password, PASSWORD_DEFAULT), $organizer['id']]);
+    }
+    start_session();
+    session_regenerate_id(true);
+    $_SESSION['organizer_id'] = (int) $organizer['id'];
+    $_SESSION['last_activity'] = time();
+    $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    return null;
+}
+
+function logout_organizer(): void
+{
+    start_session();
+    unset($_SESSION['organizer_id'], $_SESSION['last_activity']);
+    session_regenerate_id(true);
+}
