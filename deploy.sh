@@ -18,10 +18,9 @@ if [ ! -f deploy.env ]; then
   exit 1
 fi
 chmod 600 deploy.env
-set -a
+# Lu sans export : les tests lancés plus bas ne doivent pas voir ces réglages.
 # shellcheck disable=SC1091
 . ./deploy.env
-set +a
 
 for var in DEPLOY_SSH DEPLOY_PATH DB_HOST DB_NAME DB_USER DB_PASSWORD RESEND_API_KEY MAIL_FROM; do
   if [ -z "${!var:-}" ]; then
