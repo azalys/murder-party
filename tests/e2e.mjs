@@ -422,8 +422,8 @@ try {
   await check('2 inscrits « À attribuer » dans la bonne soirée', async () => {
     await orga.goto(listA);
     assert.equal(await orga.locator('li.participant').count(), 2);
-    assert.equal(await card('Alice').locator('.badge').innerText(), 'À attribuer');
-    assert.equal(await card('Bob').locator('.badge').innerText(), 'À attribuer');
+    assert.equal(await card('Alice').locator('.badge').textContent(), 'À attribuer');
+    assert.equal(await card('Bob').locator('.badge').textContent(), 'À attribuer');
     assert.match(await card('Bob').innerText(), /bob@example\.test/);
   });
 
@@ -439,7 +439,7 @@ try {
     await card('Alice').locator('select').selectOption({ label: IRENE.name });
     await card('Alice').getByRole('button', { name: 'Attribuer' }).click();
     await orga.getByText(`Alice jouera ${IRENE.name}.`).waitFor();
-    assert.equal(await card('Alice').locator('.badge').innerText(), 'Prêt à envoyer');
+    assert.equal(await card('Alice').locator('.badge').textContent(), 'Prêt à envoyer');
   });
 
   await check('un personnage attribué n’est plus proposé aux autres', async () => {
@@ -460,7 +460,7 @@ try {
     assert.equal(res.status(), 303);
     await orga.goto(listA);
     await orga.getByText('Ce personnage est déjà attribué à Alice.').waitFor();
-    assert.equal(await card('Bob').locator('.badge').innerText(), 'À attribuer');
+    assert.equal(await card('Bob').locator('.badge').textContent(), 'À attribuer');
   });
 
   await check('impossible d’attribuer un personnage d’une autre soirée', async () => {
@@ -477,7 +477,7 @@ try {
     assert.equal(res.status(), 303);
     await orga.goto(`${BASE}/organisateur/inscrits.php?soiree=${partyB}`);
     await orga.getByText('Ce personnage n’existe plus.').waitFor();
-    assert.equal(await orga.locator('li.participant .badge').innerText(), 'À attribuer');
+    assert.equal(await orga.locator('li.participant .badge').textContent(), 'À attribuer');
   });
 
   await check('attribution du docteur à Bob', async () => {
@@ -504,7 +504,7 @@ try {
     await orga.waitForURL(/inscrits\.php\?soiree=\d+#p/);
     await orga.getByText(/L’envoi à Alice a échoué : Impossible de joindre Resend/).waitFor();
     const alice = card('Alice');
-    assert.equal(await alice.locator('.badge').innerText(), 'Échec');
+    assert.equal(await alice.locator('.badge').textContent(), 'Échec');
     assert.match(await alice.locator('.send-error').innerText(), /Échec du dernier envoi/);
     await alice.getByRole('link', { name: 'Réessayer l’envoi' }).waitFor();
   });
@@ -514,7 +514,7 @@ try {
     await orga.goto(BASE + href);
     await orga.getByRole('button', { name: 'Confirmer l’envoi' }).click();
     await orga.getByText(`Fiche « ${IRENE.name} » envoyée à Alice (alice@example.test).`).waitFor();
-    assert.equal(await card('Alice').locator('.badge').innerText(), 'Envoyé');
+    assert.equal(await card('Alice').locator('.badge').textContent(), 'Envoyé');
     assert.match(await card('Alice').innerText(), /Dernier envoi : \d/);
     await card('Alice').getByRole('link', { name: 'Renvoyer la fiche' }).waitFor();
   });
@@ -523,7 +523,7 @@ try {
     await card('Bob').getByRole('link', { name: 'Envoyer la fiche' }).click();
     await orga.getByRole('button', { name: 'Confirmer l’envoi' }).click();
     await orga.getByText(`Fiche « ${VICTOR.name} » envoyée à Bob (bob@example.test).`).waitFor();
-    assert.equal(await card('Bob').locator('.badge').innerText(), 'Envoyé');
+    assert.equal(await card('Bob').locator('.badge').textContent(), 'Envoyé');
     await orga.screenshot({ path: join(SHOTS, '5-envoyes.png'), fullPage: true });
   });
 
@@ -543,7 +543,7 @@ try {
     await check(`e-mail de ${firstName} : objet, salutation, rappel, fin`, async () => {
       assert.equal(mail.subject, 'Ta fiche personnage pour Le Dernier Toast');
       assert.ok(mail.text.startsWith(`Salut ${firstName}, tu joueras ${mine.name} !`), mail.text.slice(0, 80));
-      assert.match(mail.html, new RegExp(`Salut ${firstName}, tu joueras ${escape(mine.name)} !`));
+      assert.match(mail.html, new RegExp(`Salut ${firstName},</h1>.*tu joueras ${escape(mine.name)}\\.`, 's'));
       for (const body of [mail.text, mail.html]) {
         assert.match(body, /Samedi 13 février 2027 à 20h30/);
         assert.match(body, /Manoir des Ifs, 12 rue des Lilas, Lyon/);
@@ -579,10 +579,10 @@ try {
     await card('Bob').locator('select').selectOption({ label: '— Aucun —' });
     await card('Bob').getByRole('button', { name: 'Attribuer' }).click();
     await orga.getByText('Personnage retiré à Bob.').waitFor();
-    assert.equal(await card('Bob').locator('.badge').innerText(), 'À attribuer');
+    assert.equal(await card('Bob').locator('.badge').textContent(), 'À attribuer');
     await card('Bob').locator('select').selectOption({ label: VICTOR.name });
     await card('Bob').getByRole('button', { name: 'Attribuer' }).click();
-    assert.equal(await card('Bob').locator('.badge').innerText(), 'Prêt à envoyer');
+    assert.equal(await card('Bob').locator('.badge').textContent(), 'Prêt à envoyer');
   });
 
   await check('jeton CSRF obligatoire', async () => {
@@ -680,7 +680,7 @@ try {
     await orga.getByText('4 personnage(s) indispensable(s) pas encore attribué(s)').waitFor();
     await orga.getByRole('button', { name: 'Attribuer au hasard (4)' }).click();
     await orga.getByText('4 rôle(s) attribué(s) au hasard.').waitFor();
-    const badges = await orga.locator('li.participant .badge').allInnerTexts();
+    const badges = await orga.locator('li.participant .badge').allTextContents();
     assert.deepEqual(badges, ['Prêt à envoyer', 'Prêt à envoyer', 'Prêt à envoyer', 'Prêt à envoyer']);
     await orga.goto(`${BASE}/organisateur/personnages.php?soiree=${partyC}`);
     const metas = await orga.locator('li.item .meta').allInnerTexts();
@@ -764,6 +764,14 @@ try {
     await orga.getByText('Murder party « Silence sur Méridienne » supprimée').waitFor();
     assert.match(orga.lastDialog, /4 inscrit\(s\) et ses 10 personnage\(s\)/);
     assert.equal(await orga.locator('ul.list > li.item').count(), before - 1);
+  });
+
+  await check('mentions légales accessibles depuis le pied de page', async () => {
+    await pub.goto(BASE + '/');
+    await pub.locator('.site-foot').getByRole('link', { name: 'Mentions légales' }).click();
+    await pub.waitForURL(`${BASE}/mentions-legales.php`);
+    await pub.getByText('Ce site a été entièrement réalisé grâce à l’intelligence artificielle').waitFor();
+    assert.ok((await pub.locator('a[href="mailto:latanieregeek@gmail.com"]').count()) >= 1);
   });
 
   await check('aucune erreur JavaScript', async () => {
