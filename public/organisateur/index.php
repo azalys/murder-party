@@ -9,6 +9,7 @@ require dirname(__DIR__, 2) . '/src/bootstrap.php';
 
 $organizer = require_organizer();
 $parties = organizer_parties((int) $organizer['id']);
+$credits = party_credits($organizer);
 
 page_header('Mes murder parties', $organizer, 'parties');
 ?>
@@ -17,6 +18,20 @@ page_header('Mes murder parties', $organizer, 'parties');
     <a class="button" href="/organisateur/reglages.php">Nouvelle murder party</a>
 </div>
 <p class="lead">Connecté·e : <span class="email"><?= h($organizer['email']) ?></span></p>
+
+<?php if ($credits !== null): ?>
+<section class="card codes" id="codes" aria-labelledby="codes-title">
+    <h2 id="codes-title">Codes d’accès</h2>
+    <p class="credits"><strong><?= $credits ?></strong> soirée<?= $credits > 1 ? 's' : '' ?> à créer avec tes codes. 1 code = 1 murder party.</p>
+    <form method="post" action="/organisateur/code.php" class="inline">
+        <?= csrf_field() ?>
+        <label class="visually-hidden" for="code">J’ai un code d’accès</label>
+        <input id="code" name="code" type="text" required maxlength="40" placeholder="MP-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button type="submit" class="button button-secondary">Ajouter le code</button>
+    </form>
+    <p class="meta"><a href="/acheter.php">Acheter un code (<?= h(format_price(party_price_cents())) ?>)</a></p>
+</section>
+<?php endif; ?>
 
 <?php if (!$parties): ?>
     <p class="empty card">Aucune murder party pour l’instant. Crée la première, puis partage son lien d’inscription.</p>

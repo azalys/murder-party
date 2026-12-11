@@ -14,6 +14,10 @@ $party = $isNew
     ? ['id' => null, 'name' => '', 'pitch' => '', 'event_date' => null, 'event_time' => null, 'location' => '', 'organizer_notes' => '', 'solution' => '']
     : require_party($organizer);
 $errors = [];
+if ($isNew && !is_post() && party_credits($organizer) === 0) {
+    flash('error', NO_CREDIT_MESSAGE);
+    redirect('/organisateur/#codes');
+}
 
 if (is_post()) {
     check_csrf();
@@ -49,10 +53,14 @@ if (is_post()) {
     if (!$errors) {
         $values = [$party['name'], $party['pitch'], $party['event_date'] ?: null, $party['event_time'] ?: null, $party['location'], $party['organizer_notes'], $party['solution']];
         if ($isNew) {
-            $id = (int) q(
+            $id = with_party_credit($organizer, fn () => q(
                 'INSERT INTO parties (organizer_id, slug, name, pitch, event_date, event_time, location, organizer_notes, solution) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id',
                 array_merge([$organizer['id'], new_party_slug()], $values)
-            )->fetchColumn();
+            )->fetchColumn());
+            if ($id === null) {
+                flash('error', NO_CREDIT_MESSAGE);
+                redirect('/organisateur/#codes');
+            }
             flash('success', 'Murder party « ' . $party['name'] . ' » créée. Ajoute tes personnages, puis partage le lien d’inscription.');
             redirect(party_url('reglages.php', ['id' => $id]));
         }

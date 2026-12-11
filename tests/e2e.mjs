@@ -3,6 +3,8 @@
 // réussite d'envoi, contenu de chaque e-mail, isolement entre organisateurs.
 import { chromium } from 'playwright';
 import { readdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { createHmac } from 'node:crypto';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 
@@ -10,6 +12,7 @@ const BASE = process.env.BASE_URL;
 const FAIL = process.env.FAIL_URL;
 const OUTBOX = process.env.OUTBOX;
 const SHOTS = process.env.SHOTS;
+const STRIPE = process.env.STRIPE_URL;
 const PASSWORD = 'mot-de-passe-de-test';
 
 let passed = 0;
@@ -25,9 +28,11 @@ async function check(label, fn) {
   }
 }
 
-const outbox = () => {
+// E-mails écrits par le site ; sans `codes`, seulement les fiches (pas les e-mails de code d'accès).
+const outbox = (codes = false) => {
   try {
-    return readdirSync(OUTBOX).sort().map((f) => JSON.parse(readFileSync(join(OUTBOX, f), 'utf8')));
+    return readdirSync(OUTBOX).sort().map((f) => JSON.parse(readFileSync(join(OUTBOX, f), 'utf8')))
+      .filter((m) => codes === m.subject.startsWith('Ton code d’accès'));
   } catch {
     return [];
   }
@@ -149,6 +154,80 @@ try {
     await orga.fill('#password', PASSWORD);
     await orga.click('form button[type=submit]');
     await orga.waitForURL(`${BASE}/organisateur/`);
+  });
+
+  console.log('Codes d’accès (Stripe)');
+  const NO_CREDIT = 'Il te faut un code d’accès pour créer une murder party';
+  const credits = async () => Number(await orga.locator('#codes .credits strong').textContent());
+  await check('sans code, impossible de créer une soirée', async () => {
+    assert.equal(await credits(), 0);
+    await orga.getByRole('link', { name: 'Nouvelle murder party' }).click();
+    await orga.waitForURL(`${BASE}/organisateur/#codes`);
+    await orga.getByText(NO_CREDIT).waitFor();
+    await orga.locator('li.scenario').first().getByRole('button', { name: 'Créer avec ce scénario' }).click();
+    await orga.getByText(NO_CREDIT).waitFor();
+    assert.equal(await orga.locator('li.item').count(), 0);
+  });
+
+  let boughtCode;
+  await check('achat d’un code : paiement Stripe, code affiché et envoyé par e-mail', async () => {
+    const before = outbox(true).length;
+    await orga.getByRole('link', { name: /Acheter un code \(9,90 €\)/ }).click();
+    await orga.getByText('9,90 €', { exact: true }).waitFor();
+    await orga.getByRole('button', { name: 'Payer 9,90 €' }).click();
+    await orga.waitForURL(/\/merci\.php\?session_id=cs_test_/);
+    boughtCode = (await orga.locator('#access-code').textContent()).trim();
+    assert.match(boughtCode, /^MP-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/);
+    const mails = outbox(true).slice(before);
+    assert.equal(mails.length, 1);
+    assert.equal(mails[0].to, 'orga@example.test');
+    assert.ok(mails[0].subject.includes(boughtCode) && mails[0].text.includes(boughtCode));
+    await orga.reload();
+    assert.equal((await orga.locator('#access-code').textContent()).trim(), boughtCode, 'même code au rechargement');
+    assert.equal(outbox(true).length, before + 1, 'un seul e-mail par paiement');
+  });
+
+  await check('code ajouté au compte, une seule fois', async () => {
+    await orga.getByRole('button', { name: 'Utiliser ce code sur mon compte' }).click();
+    await orga.getByText('Code ajouté : tu peux créer ta murder party.').waitFor();
+    assert.equal(await credits(), 1);
+    await orga.fill('#code', boughtCode);
+    await orga.getByRole('button', { name: 'Ajouter le code' }).click();
+    await orga.getByText('Ce code est déjà sur ton compte.').waitFor();
+    await orga.fill('#code', 'MP-2222-2222');
+    await orga.getByRole('button', { name: 'Ajouter le code' }).click();
+    await orga.getByText('Ce code n’existe pas.').waitFor();
+    assert.equal(await credits(), 1);
+  });
+
+  await check('webhook Stripe : signature vérifiée, code envoyé une seule fois', async () => {
+    const created = await orga.request.post(`${STRIPE}/v1/checkout/sessions`, {
+      headers: { Authorization: 'Basic ' + Buffer.from('sk_test_fake:').toString('base64') },
+      form: { 'line_items[0][price_data][unit_amount]': '990', 'line_items[0][price_data][currency]': 'eur', success_url: BASE + '/merci.php?session_id={CHECKOUT_SESSION_ID}', cancel_url: BASE },
+    });
+    const session = await (await orga.request.get(`${STRIPE}/pay/${(await created.json()).id}?noredirect=1&email=webhook@example.test`)).json();
+    const payload = JSON.stringify({ type: 'checkout.session.completed', data: { object: session } });
+    const sign = (secret) => { const t = Math.floor(Date.now() / 1000); return `t=${t},v1=${createHmac('sha256', secret).update(`${t}.${payload}`).digest('hex')}`; };
+    const post = (signature) => orga.request.post(`${BASE}/stripe-webhook.php`, { data: payload, headers: { 'Content-Type': 'application/json', 'Stripe-Signature': signature } });
+    assert.equal((await post(sign('whsec_faux'))).status(), 400);
+    const before = outbox(true).length;
+    assert.equal((await post(sign('whsec_test'))).status(), 200);
+    assert.equal((await post(sign('whsec_test'))).status(), 200);
+    assert.equal(outbox(true).length, before + 1);
+    const mails = outbox(true).filter((m) => m.to === 'webhook@example.test');
+    assert.equal(mails.length, 1);
+    assert.match(mails[0].text, /MP-[2-9A-Z]{4}-[2-9A-Z]{4}/);
+  });
+
+  await check('codes offerts (ligne de commande), saisis sans tirets ni majuscules', async () => {
+    const codes = execFileSync('php', ['bin/create-codes.php', '2'], { encoding: 'utf8' }).trim().split('\n');
+    assert.equal(codes.length, 2);
+    for (const code of codes) {
+      await orga.fill('#code', code.replaceAll('-', ' ').toLowerCase());
+      await orga.getByRole('button', { name: 'Ajouter le code' }).click();
+      await orga.getByText('Code ajouté').waitFor();
+    }
+    assert.equal(await credits(), 3);
   });
 
   console.log('Murder parties');
@@ -506,6 +585,9 @@ try {
     await scenarioCard.getByRole('button', { name: 'Créer avec ce scénario' }).click();
     await orga.getByText('Murder party « Silence sur Méridienne » créée avec ses 10 personnages.').waitFor();
     partyC = partyIdOf(orga.url());
+    await orga.goto(`${BASE}/organisateur/`);
+    assert.equal(await credits(), 0, 'les 3 codes sont consommés');
+    await orga.goto(`${BASE}/organisateur/reglages.php?soiree=${partyC}`);
     publicUrlC = await orga.inputValue('#share-link');
     assert.match(await orga.inputValue('#organizer_notes'), /MÉTIS/);
     assert.equal(await orga.locator('#solution').isVisible(), false, 'la solution doit être cachée par défaut');

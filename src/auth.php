@@ -17,7 +17,7 @@ function current_organizer(): ?array
         logout_organizer();
         return null;
     }
-    $organizer = q('SELECT id, email FROM organizers WHERE id = ?', [$id])->fetch();
+    $organizer = q('SELECT id, email, unlimited FROM organizers WHERE id = ?', [$id])->fetch();
     if (!$organizer) {
         logout_organizer();
         return null;

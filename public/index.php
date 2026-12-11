@@ -23,6 +23,7 @@ page_header('Murder party — organise ta soirée');
 
 <section class="card narrow center">
     <p><a class="button" href="/organisateur/creer-compte.php">Créer un compte organisateur</a></p>
+    <p class="help">Compte gratuit. Chaque murder party se crée avec un code d’accès à <?= h(format_price(party_price_cents())) ?> : <a href="/acheter.php">acheter un code</a>.</p>
     <p class="switch">Déjà un compte ? <a href="/organisateur/connexion.php">Se connecter</a></p>
     <p class="help">Tu es joueur ? Utilise le lien d’inscription envoyé par ton organisateur.</p>
 </section>

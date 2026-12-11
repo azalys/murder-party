@@ -33,7 +33,7 @@ function page_header(string $title, ?array $organizer = null, string $active = '
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
     <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-    <link rel="stylesheet" href="/assets/app.css?v=5">
+    <link rel="stylesheet" href="/assets/app.css?v=6">
     <script src="/assets/app.js?v=3" defer></script>
 </head>
 <body<?= $organizer ? ' class="admin"' : '' ?>>

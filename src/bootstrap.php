@@ -89,6 +89,9 @@ function q(string $sql, array $params = []): PDOStatement
 function transaction(callable $fn): mixed
 {
     $pdo = db();
+    if ($pdo->inTransaction()) {
+        return $fn($pdo); // déjà dans une transaction : elle englobe celle-ci
+    }
     $pdo->beginTransaction();
     try {
         $result = $fn($pdo);
@@ -110,9 +113,10 @@ function is_unique_violation(Throwable $e): bool
 // ---------------------------------------------------------------- HTTP
 
 /** En-têtes de sécurité communs à toutes les pages. */
-function send_security_headers(bool $private = false): void
+function send_security_headers(bool $private = false, array $formTargets = []): void
 {
-    header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
+    $formAction = trim("'self' " . implode(' ', $formTargets));
+    header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; form-action $formAction; frame-ancestors 'none'; base-uri 'none'");
     header('X-Content-Type-Options: nosniff');
     header('Referrer-Policy: same-origin');
     header('X-Frame-Options: DENY');
@@ -281,4 +285,5 @@ function format_datetime(?string $timestamp): string
 require __DIR__ . '/data.php';
 require __DIR__ . '/auth.php';
 require __DIR__ . '/mail.php';
+require __DIR__ . '/billing.php';
 require __DIR__ . '/layout.php';
