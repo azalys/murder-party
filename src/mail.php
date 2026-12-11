@@ -60,54 +60,71 @@ function build_character_email(array $event, array $participant, array $characte
     }
     $text .= $closing . "\n";
 
-    // ---- Version HTML (styles en ligne, une colonne, lisible sur téléphone)
+    // ---- Version HTML : dossier d'enquête « film noir » (styles en ligne, une colonne, lisible sur téléphone)
     $p = static fn (string $value): string => nl2br(h($value), false);
-    $font = "font-family:Georgia,'Times New Roman',serif;";
+    $display = "font-family:'Bodoni 72',Didot,'Bodoni MT',Georgia,serif;";
+    $type = "font-family:'American Typewriter','Courier New',Courier,monospace;";
     $sans = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;";
-    $sectionTitle = $font . 'margin:0 0 8px;font-size:18px;line-height:1.3;color:#7a1c2c;';
-    $bodyText = $sans . 'margin:0;font-size:16px;line-height:1.6;color:#2a2320;';
+    $label = $type . 'margin:0 0 8px;font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#b3262f;';
+    $bodyText = $sans . 'margin:0;font-size:17px;line-height:1.65;color:#241c18;';
+    $key = $event['scenario'] ?? null;
+    $cover = $key && is_string($key) && preg_match('/^[a-z-]+$/', $key) && is_file(ROOT_DIR . "/public/covers/$key.jpg") ? site_url("/covers/$key.jpg") : null;
 
     $html = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">'
-        . '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        . '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">'
         . '<title>' . h($subject) . '</title></head>'
-        . '<body style="margin:0;padding:0;background:#1b1716;">'
+        . '<body style="margin:0;padding:0;background:#0e0c0b;">'
         . '<div style="display:none;max-height:0;overflow:hidden;">' . h('Tu joueras ' . $character['name'] . '. ' . $closing) . '</div>'
-        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#1b1716;"><tr><td align="center" style="padding:16px 8px;">'
-        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#f6efe3;border-radius:10px;">'
-        // En-tête
-        . '<tr><td style="padding:28px 22px 8px;border-top:6px solid #7a1c2c;border-radius:10px 10px 0 0;">'
-        . '<p style="' . $sans . 'margin:0 0 6px;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:#7a1c2c;">' . h($partyName) . '</p>'
-        . '<h1 style="' . $font . 'margin:0;font-size:26px;line-height:1.25;color:#1b1716;">' . h($greeting) . '</h1>'
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0e0c0b;"><tr><td align="center" style="padding:26px 10px;">'
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;">'
+        // Marque
+        . '<tr><td style="padding:0 4px 18px;">'
+        . '<p style="' . $display . 'margin:0;font-size:28px;font-style:italic;line-height:1;color:#efe4cf;">Les murder parties</p>'
+        . '<p style="' . $type . 'margin:6px 0 0;font-size:11px;letter-spacing:4px;text-transform:uppercase;color:#b3262f;">de la Tanière Geek</p>'
         . '</td></tr>'
-        // Rendez-vous
-        . '<tr><td style="padding:16px 22px;">'
-        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:8px;"><tr><td style="padding:14px 16px;">'
-        . '<p style="' . $bodyText . '"><strong>Quand :</strong> ' . h($when) . '<br><strong>Où :</strong> ' . $p($event['location']) . '</p>'
-        . '</td></tr></table></td></tr>';
+        . ($cover ? '<tr><td><img src="' . h($cover) . '" width="620" alt="" style="display:block;width:100%;max-width:620px;height:auto;border:0;border-bottom:4px solid #efe4cf;"></td></tr>' : '')
+        // Feuille du dossier
+        . '<tr><td style="background:#efe4cf;padding:30px 28px 10px;">'
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
+        . '<td style="' . $type . 'font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#241c18;">Dossier · ' . h($partyName) . '</td>'
+        . '<td align="right"><span style="' . $type . 'display:inline-block;border:3px double #b3262f;color:#b3262f;padding:4px 8px;font-size:11px;letter-spacing:2px;text-transform:uppercase;">Confidentiel</span></td>'
+        . '</tr></table>'
+        . '<h1 style="' . $display . 'margin:22px 0 4px;font-size:34px;line-height:1.12;font-weight:normal;color:#1a1412;">Salut ' . h($firstName) . ',</h1>'
+        . '<p style="' . $display . 'margin:0 0 24px;font-size:26px;line-height:1.2;font-style:italic;color:#b3262f;">tu joueras ' . h($character['name']) . '.</p>'
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #241c18;border-bottom:1px solid #241c18;"><tr><td style="padding:14px 0;">'
+        . '<p style="' . $label . '">Rendez-vous</p>'
+        . '<p style="' . $bodyText . '"><strong>' . h($when) . '</strong><br>' . $p($event['location']) . '</p>'
+        . '</td></tr></table>'
+        . '</td></tr>';
 
-    foreach ($sections as [$label, $body]) {
-        $html .= '<tr><td style="padding:14px 22px;">'
-            . '<h2 style="' . $sectionTitle . '">' . h($label) . '</h2>'
+    foreach ($sections as [$title, $body]) {
+        $html .= '<tr><td style="background:#efe4cf;padding:20px 28px 4px;">'
+            . '<p style="' . $label . '">' . h($title) . '</p>'
             . '<p style="' . $bodyText . '">' . $p($body) . '</p>'
             . '</td></tr>';
     }
 
     if ($outfit) {
-        $html .= '<tr><td style="padding:18px 22px;">'
-            . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#7a1c2c;border-radius:8px;"><tr><td style="padding:18px 16px;">'
-            . '<h2 style="' . $font . 'margin:0 0 10px;font-size:20px;color:#f6efe3;">👗 Comment t’habiller</h2>';
+        $html .= '<tr><td style="background:#efe4cf;padding:26px 28px 6px;">'
+            . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#171311;"><tr><td style="padding:24px 22px;">'
+            . '<p style="' . $type . 'margin:0 0 6px;font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#d9505a;">Pièce à conviction</p>'
+            . '<h2 style="' . $display . 'margin:0 0 16px;font-size:26px;font-weight:normal;font-style:italic;color:#efe4cf;">Comment t’habiller</h2>';
         if (!empty($character['avatar'])) {
-            $html .= '<p style="margin:0 0 14px;text-align:center;"><img src="' . h(site_url($character['avatar'])) . '" width="260" alt="' . h('Exemple de tenue pour ' . $character['name']) . '" style="display:inline-block;width:260px;max-width:100%;height:auto;border-radius:8px;border:0;"></p>';
+            $html .= '<p style="margin:0 0 18px;text-align:center;"><img src="' . h(site_url($character['avatar'])) . '" width="280" alt="' . h('Exemple de tenue pour ' . $character['name']) . '" style="display:inline-block;width:280px;max-width:100%;height:auto;border:4px solid #efe4cf;"></p>';
         }
-        foreach ($outfit as [$label, $body]) {
-            $html .= '<p style="' . $sans . 'margin:0 0 10px;font-size:16px;line-height:1.6;color:#f6efe3;"><strong>' . h($label) . ' :</strong><br>' . $p($body) . '</p>';
+        foreach ($outfit as [$title, $body]) {
+            $html .= '<p style="' . $type . 'margin:0 0 4px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#d9505a;">' . h($title) . '</p>'
+                . '<p style="' . $sans . 'margin:0 0 14px;font-size:17px;line-height:1.6;color:#efe4cf;">' . $p($body) . '</p>';
         }
         $html .= '</td></tr></table></td></tr>';
     }
 
-    $html .= '<tr><td style="padding:18px 22px 28px;">'
-        . '<p style="' . $font . 'margin:0;font-size:17px;font-style:italic;color:#7a1c2c;">' . h($closing) . '</p>'
-        . '</td></tr></table></td></tr></table></body></html>';
+    $html .= '<tr><td style="background:#efe4cf;padding:22px 28px 30px;">'
+        . '<p style="' . $display . 'margin:0;font-size:20px;font-style:italic;color:#b3262f;">' . h($closing) . '</p>'
+        . '</td></tr>'
+        . '<tr><td align="center" style="' . $sans . 'padding:18px 10px 0;font-size:13px;color:#8a7d70;">'
+        . '<a href="' . h(site_url('/')) . '" style="color:#8a7d70;">' . h((string) parse_url(site_url('/'), PHP_URL_HOST)) . '</a></td></tr>'
+        . '</table></td></tr></table></body></html>';
 
     return ['to' => $participant['email'], 'subject' => $subject, 'html' => $html, 'text' => $text];
 }

@@ -296,12 +296,13 @@ function build_code_email(array $row): array
         . implode("\n", array_map(static fn ($n, $s) => ($n + 1) . ". $s", array_keys($steps), $steps))
         . "\n\n$cta : $button\n\n" . ($ready ? "Référence de ton achat : $code\n\n" : '') . "Bonne enquête !\nLes murder parties de la Tanière Geek";
 
-    $serif = "Georgia,'Times New Roman',serif";
+    $serif = "'Bodoni 72',Didot,'Bodoni MT',Georgia,serif";
+    $type = "'American Typewriter','Courier New',Courier,monospace";
     $sans = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
     $stepsHtml = '';
     foreach ($steps as $n => $step) {
         $stepsHtml .= '<tr><td width="44" valign="top" style="padding:0 0 16px">'
-            . '<div style="width:34px;height:34px;line-height:34px;border-radius:17px;background:#8e2236;color:#f3e6cc;text-align:center;font:bold 17px/34px ' . $sans . '">' . ($n + 1) . '</div></td>'
+            . '<div style="width:34px;height:34px;line-height:34px;background:#b3262f;color:#efe4cf;text-align:center;font:italic 20px/34px ' . $serif . '">' . ['I', 'II', 'III'][$n] . '</div></td>'
             . '<td valign="middle" style="padding:0 0 16px 8px;color:#e8dccb;font:18px/1.5 ' . $sans . '">' . h($step) . '</td></tr>';
     }
     $html = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -309,19 +310,20 @@ function build_code_email(array $row): array
         . '<body style="margin:0;padding:0;background:#141110">'
         . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#141110"><tr><td align="center" style="padding:24px 12px">'
         . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px">'
-        . '<tr><td align="center" style="padding:0 0 18px;color:#c4566a;font:600 13px ' . $sans . ';letter-spacing:3px;text-transform:uppercase">Les murder parties de la Tanière Geek</td></tr>'
-        . '<tr><td style="background:#1f1a17;border:1px solid #3a2f29;border-radius:16px;overflow:hidden">'
-        . '<img src="' . h($cover) . '" width="620" alt="' . h($scenario['name'] ?? 'Murder party') . '" style="display:block;width:100%;max-width:620px;height:auto;border:0;border-radius:16px 16px 0 0">'
+        . '<tr><td style="padding:0 4px 18px"><p style="margin:0;color:#efe4cf;font:italic 28px/1 ' . $serif . '">Les murder parties</p>'
+        . '<p style="margin:6px 0 0;color:#b3262f;font:11px ' . $type . ';letter-spacing:4px;text-transform:uppercase">de la Tanière Geek</p></td></tr>'
+        . '<tr><td style="background:#171311;border:1px solid #3b302b">'
+        . '<img src="' . h($cover) . '" width="620" alt="' . h($scenario['name'] ?? 'Murder party') . '" style="display:block;width:100%;max-width:620px;height:auto;border:0;border-bottom:4px solid #efe4cf">'
         . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:30px 32px 34px">'
-        . ($scenario ? '<p style="margin:0 0 8px;color:#c4566a;font:600 13px ' . $sans . ';letter-spacing:2px;text-transform:uppercase">' . h($scenario['theme'] . ' · ' . $scenario['players']) . '</p>' : '')
+        . ($scenario ? '<p style="margin:0 0 10px;color:#d9505a;font:12px ' . $type . ';letter-spacing:3px;text-transform:uppercase">' . h($scenario['theme'] . ' · ' . $scenario['players']) . '</p>' : '')
         . '<h1 style="margin:0 0 6px;color:#f3e6cc;font:normal 34px/1.2 ' . $serif . '">' . h($title) . '</h1>'
         . ($scenario ? '<p style="margin:0 0 18px;color:#f3e6cc;font:italic 24px/1.3 ' . $serif . '">« ' . h($scenario['name']) . ' »</p>'
             . '<p style="margin:0 0 26px;color:#cdbfae;font:italic 17px/1.6 ' . $serif . '">' . h(email_teaser($scenario['pitch'])) . '</p>' : '')
         . ($ready ? '' : '<p style="margin:0 0 8px;color:#cdbfae;font:17px ' . $sans . '">Ton code d’accès :</p>'
-            . '<p style="margin:0 0 26px;padding:18px;background:#141110;border:2px dashed #8e2236;border-radius:12px;text-align:center;color:#f3e6cc;font:bold 26px Menlo,Consolas,monospace;letter-spacing:2px;white-space:nowrap">' . h($code) . '</p>')
+            . '<p style="margin:0 0 26px;padding:18px;background:#141110;border:3px double #b3262f;text-align:center;color:#efe4cf;font:bold 26px ' . $type . ';letter-spacing:2px;white-space:nowrap">' . h($code) . '</p>')
         . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 10px">' . $stepsHtml . '</table>'
-        . '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 24px"><tr><td style="border-radius:10px;background:#8e2236">'
-        . '<a href="' . h($button) . '" style="display:inline-block;padding:16px 30px;color:#ffffff;font:bold 19px ' . $sans . ';text-decoration:none;border-radius:10px">' . h($cta) . ' →</a></td></tr></table>'
+        . '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 24px"><tr><td style="background:#b3262f">'
+        . '<a href="' . h($button) . '" style="display:inline-block;padding:17px 30px;color:#efe4cf;font:17px ' . $type . ';letter-spacing:3px;text-transform:uppercase;text-decoration:none">' . h($cta) . ' →</a></td></tr></table>'
         . '<p style="margin:0;color:#e8dccb;font:italic 20px ' . $serif . '">Bonne enquête !</p>'
         . '</td></tr></table></td></tr>'
         . '<tr><td align="center" style="padding:18px 10px 0;color:#8a7d70;font:13px/1.6 ' . $sans . '">'
