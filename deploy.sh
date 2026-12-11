@@ -199,4 +199,18 @@ if [ -n "${SITE_URL:-}" ] && command -v curl >/dev/null 2>&1; then
   fi
 fi
 
+# Prévient Bing (et donc ChatGPT, Copilot), Yandex, Seznam… que les pages publiques ont changé (IndexNow).
+if [[ -n "${SITE_URL:-}" && "$SITE_URL" == https://* ]]; then
+  INDEXNOW_KEY="1f7075b36c7cf7f49064c8ee86ddd3b1"
+  HOST="${SITE_URL#https://}"; HOST="${HOST%%/*}"
+  URLS="$(curl -fsS --max-time 15 "${SITE_URL%/}/sitemap.php" | grep -o '<loc>[^<]*' | sed 's/<loc>//; s/&amp;/\&/g' | sed 's/.*/"&"/' | paste -sd, -)"
+  if [[ -n "$URLS" ]] && curl -fsS --max-time 15 -o /dev/null -H 'Content-Type: application/json; charset=utf-8' \
+      -d "{\"host\":\"$HOST\",\"key\":\"$INDEXNOW_KEY\",\"keyLocation\":\"${SITE_URL%/}/$INDEXNOW_KEY.txt\",\"urlList\":[$URLS]}" \
+      https://api.indexnow.org/indexnow; then
+    echo "  ✔ moteurs prévenus (IndexNow)"
+  else
+    echo "  ⚠ IndexNow n'a pas répondu (sans gravité)"
+  fi
+fi
+
 echo "✅ Mise en ligne terminée."
