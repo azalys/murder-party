@@ -6,7 +6,7 @@ require dirname(__DIR__, 2) . '/src/bootstrap.php';
 send_security_headers(true);
 
 if (current_organizer()) {
-    redirect('/organisateur/');
+    redirect(after_login_path());
 }
 
 $error = null;
@@ -17,7 +17,7 @@ if (is_post()) {
     $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
     $error = login_organizer($email, $password);
     if ($error === null) {
-        redirect('/organisateur/');
+        redirect(after_login_path());
     }
 }
 

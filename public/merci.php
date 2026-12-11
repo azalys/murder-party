@@ -34,8 +34,16 @@ page_header('Merci !', $organizer);
     <h1><?= $row ? 'Merci pour ton achat !' : 'Paiement' ?></h1>
 </section>
 <section class="card narrow center">
-<?php if ($row): ?>
-    <p>Ton code d’accès, valable pour 1 murder party :</p>
+<?php if ($row && $row['party_id'] !== null && $organizer && (int) $row['redeemed_by'] === (int) $organizer['id']): ?>
+    <?php $party = q('SELECT id, name FROM parties WHERE id = ?', [$row['party_id']])->fetch(); ?>
+    <p>Ta murder party <strong>« <?= h($party['name'] ?? '') ?> »</strong> est prête.</p>
+    <p><a class="button" href="<?= h(party_url('reglages.php', ['id' => $row['party_id']])) ?>">Ouvrir ma soirée</a></p>
+    <p class="help">Ajoute la date, l’heure et le lieu, puis partage le lien d’inscription. Un e-mail de confirmation t’a été envoyé.</p>
+<?php elseif ($row && $row['party_id'] !== null): ?>
+    <p>Ta murder party est prête dans ton espace organisateur.</p>
+    <p><a class="button" href="/organisateur/connexion.php">Me connecter</a></p>
+<?php elseif ($row): ?>
+    <p>Ton code d’accès, valable pour <?= $row['scenario'] ? 'la murder party « ' . h(scenarios()[$row['scenario']]['name'] ?? '') . ' »' : '1 murder party' ?> :</p>
     <p class="access-code" id="access-code"><?= h($row['code']) ?></p>
     <button type="button" class="button button-secondary" data-copy="#access-code">Copier le code</button>
     <?php if ($row['email']): ?><p class="help">Il t’a aussi été envoyé par e-mail à <?= h($row['email']) ?>.</p><?php endif; ?>

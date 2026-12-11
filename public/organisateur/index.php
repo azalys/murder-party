@@ -11,10 +11,10 @@ $organizer = require_organizer();
 $parties = organizer_parties((int) $organizer['id']);
 $credits = party_credits($organizer);
 
-page_header('Mes murder parties', $organizer, 'parties');
+page_header('Les murder parties de la Tanière Geek', $organizer, 'parties');
 ?>
 <div class="title-row">
-    <h1>Mes murder parties <span class="count"><?= count($parties) ?></span></h1>
+    <h1>Les murder parties de la Tanière Geek <span class="count"><?= count($parties) ?></span></h1>
     <a class="button" href="/organisateur/reglages.php">Nouvelle murder party</a>
 </div>
 <p class="lead">Connecté·e : <span class="email"><?= h($organizer['email']) ?></span></p>
@@ -22,14 +22,15 @@ page_header('Mes murder parties', $organizer, 'parties');
 <?php if ($credits !== null): ?>
 <section class="card codes" id="codes" aria-labelledby="codes-title">
     <h2 id="codes-title">Codes d’accès</h2>
-    <p class="credits"><strong><?= $credits ?></strong> soirée<?= $credits > 1 ? 's' : '' ?> à créer avec tes codes. 1 code = 1 murder party.</p>
+    <?php if ($credits > 0): ?><p class="credits"><strong><?= $credits ?></strong> soirée<?= $credits > 1 ? 's' : '' ?> à créer avec tes codes libres, avec le scénario de ton choix.</p>
+    <?php else: ?><p class="credits">Choisis un scénario plus bas et paie-le : ta soirée est créée aussitôt. Tu as reçu un code ? Saisis-le ici.</p><?php endif; ?>
     <form method="post" action="/organisateur/code.php" class="inline">
         <?= csrf_field() ?>
         <label class="visually-hidden" for="code">J’ai un code d’accès</label>
         <input id="code" name="code" type="text" required maxlength="40" placeholder="MP-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
         <button type="submit" class="button button-secondary">Ajouter le code</button>
     </form>
-    <p class="meta"><a href="/acheter.php">Acheter un code (<?= h(format_price(party_price_cents())) ?>)</a></p>
+
 </section>
 <?php endif; ?>
 
@@ -73,11 +74,15 @@ page_header('Mes murder parties', $organizer, 'parties');
             <p class="kicker"><?= h($scenario['theme']) ?> · <?= h($scenario['players']) ?></p>
             <h3 class="item-title"><?= h($scenario['name']) ?></h3>
             <p class="pitch-small"><?= h($scenario['pitch']) ?></p>
+            <?php if ($credits === null || $credits > 0): ?>
             <form method="post" action="/organisateur/scenario.php">
                 <?= csrf_field() ?>
                 <input type="hidden" name="scenario" value="<?= h($key) ?>">
                 <button type="submit" class="button button-secondary">Créer avec ce scénario</button>
             </form>
+            <?php else: ?>
+            <a class="button" href="/acheter.php?scenario=<?= h($key) ?>">Choisir ce scénario · <?= h(format_price(party_price_cents())) ?></a>
+            <?php endif; ?>
         </li>
     <?php endforeach; ?>
     </ul>

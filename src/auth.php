@@ -17,7 +17,7 @@ function current_organizer(): ?array
         logout_organizer();
         return null;
     }
-    $organizer = q('SELECT id, email, unlimited FROM organizers WHERE id = ?', [$id])->fetch();
+    $organizer = q('SELECT id, email, unlimited, admin FROM organizers WHERE id = ?', [$id])->fetch();
     if (!$organizer) {
         logout_organizer();
         return null;
@@ -143,4 +143,16 @@ function logout_organizer(): void
     start_session();
     unset($_SESSION['organizer_id'], $_SESSION['last_activity']);
     session_regenerate_id(true);
+}
+
+/** Page réservée à l'administration du site. */
+function require_admin(): array
+{
+    $organizer = require_organizer();
+    if (empty($organizer['admin'])) {
+        http_response_code(404);
+        flash('error', 'Page introuvable.');
+        redirect('/organisateur/');
+    }
+    return $organizer;
 }

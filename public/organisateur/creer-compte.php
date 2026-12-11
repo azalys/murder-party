@@ -11,7 +11,7 @@ require dirname(__DIR__, 2) . '/src/bootstrap.php';
 send_security_headers(true);
 
 if (current_organizer()) {
-    redirect('/organisateur/');
+    redirect(after_login_path());
 }
 
 $errors = [];
@@ -23,8 +23,8 @@ if (is_post()) {
     $confirm = is_string($_POST['confirm'] ?? null) ? $_POST['confirm'] : '';
     $errors = register_organizer($email, $password, $confirm, post_string('code', 200));
     if (!$errors) {
-        flash('success', 'Ton compte est créé. Crée ta première murder party !');
-        redirect('/organisateur/');
+        flash('success', 'Ton compte est créé.');
+        redirect(after_login_path());
     }
 }
 
