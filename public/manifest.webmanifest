@@ -1,7 +1,7 @@
 {
   "name": "Murder party",
   "short_name": "Murder party",
-  "description": "Organise ta murder party : inscriptions, personnages et fiches envoyées par e-mail.",
+  "description": "Kits de murder party clé en main, de 4 à 10 joueurs : scénario, personnages, costumes et fiches envoyées par e-mail.",
   "lang": "fr",
   "start_url": "/organisateur/",
   "scope": "/",
