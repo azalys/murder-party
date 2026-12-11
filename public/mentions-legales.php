@@ -38,11 +38,13 @@ page_header('Mentions légales', current_organizer(), 'legal');
         <li><strong>Organisateurs</strong> : adresse e-mail et mot de passe (chiffré, jamais lisible), soirées créées, achats.</li>
         <li><strong>Joueurs</strong> : prénom et adresse e-mail saisis à l’inscription, pour recevoir sa fiche personnage.</li>
     </ul>
-    <p>Ces données ne sont ni vendues ni utilisées pour de la publicité. Elles sont hébergées en France chez alwaysdata ; les e-mails partent par Resend et les paiements passent par Stripe. Elles sont supprimées avec la soirée ou le compte concerné.</p>
+    <p>Ces données ne sont ni vendues ni utilisées pour de la publicité. Elles sont hébergées en France chez alwaysdata ; les e-mails partent par Resend, les paiements passent par Stripe et, si tu l’acceptes, la mesure d’audience par Google Analytics. Elles sont supprimées avec la soirée ou le compte concerné.</p>
     <p>Tu peux demander à consulter, corriger ou supprimer tes données en écrivant à <a href="mailto:<?= h($contact) ?>"><?= h($contact) ?></a>. Tu peux aussi saisir la CNIL (<a href="https://www.cnil.fr" rel="noopener">cnil.fr</a>).</p>
 
     <h2>Cookies</h2>
-    <p>Le site n’utilise qu’un cookie technique, indispensable pour rester connecté à l’espace organisateur. Aucun cookie de mesure d’audience ni de publicité.</p>
+    <p><strong>Cookie technique</strong> : un cookie de session, indispensable pour rester connecté à l’espace organisateur. Il ne sert à rien d’autre et disparaît à la déconnexion.</p>
+    <p><strong>Mesure d’audience (Google Analytics)</strong> : avec ton accord, nous utilisons Google Analytics pour savoir combien de personnes visitent le site, quelles pages elles consultent et d’où elles viennent. Ces cookies (<code>_ga</code>, <code>_ga_*</code>) sont déposés par Google Ireland Limited et conservés 13 mois au maximum. Les données peuvent être transférées aux États-Unis, dans le cadre du Data Privacy Framework.</p>
+    <p>Ils ne sont déposés que si tu les acceptes. Tu peux les refuser ou retirer ton accord à tout moment, sans que cela change quoi que ce soit au fonctionnement du site. Aucun cookie publicitaire n’est utilisé.</p>
 
     <h2>Contenus</h2>
     <p>Les scénarios, fiches et illustrations sont fournis pour un usage privé lors de tes soirées. Merci de ne pas les revendre ni les republier.</p>
