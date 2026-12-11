@@ -258,33 +258,77 @@ function fulfill_checkout_session(array $session): ?array
     return $row;
 }
 
+/** Début du pitch, coupé à la fin d'une phrase. */
+function email_teaser(string $pitch, int $max = 260): string
+{
+    if (mb_strlen($pitch) <= $max) {
+        return $pitch;
+    }
+    $cut = mb_substr($pitch, 0, $max);
+    $end = max((int) mb_strrpos($cut, '. '), (int) mb_strrpos($cut, ' : '));
+    return $end > 80 ? mb_substr($cut, 0, $end + 1) . ' …' : rtrim($cut) . '…';
+}
+
 function build_code_email(array $row): array
 {
-    $url = site_url('/organisateur/');
     $code = $row['code'];
-    $name = $row['scenario'] ? scenarios()[$row['scenario']]['name'] : null;
-    if ($row['party_id'] !== null && $name) {
-        $text = "Merci pour ton achat !\n\nTa murder party « $name » est prête dans ton espace organisateur : $url\n\n"
-            . "1. Ajoute la date, l’heure et le lieu.\n2. Partage le lien d’inscription à tes invités.\n3. Attribue les rôles et envoie les fiches.\n\nRéférence de ton achat : $code\n\nBonne enquête !";
-        $html = '<div style="font-family:Georgia,serif;max-width:520px;margin:auto;color:#2a211c">'
-            . '<h1 style="font-size:22px">Merci pour ton achat !</h1>'
-            . '<p>Ta murder party <strong>« ' . h($name) . ' »</strong> est prête dans ton espace organisateur.</p>'
-            . '<p><a href="' . h($url) . '" style="display:inline-block;background:#8e2236;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none">Ouvrir ma soirée</a></p>'
-            . '<ol><li>Ajoute la date, l’heure et le lieu.</li><li>Partage le lien d’inscription à tes invités.</li><li>Attribue les rôles et envoie les fiches.</li></ol>'
-            . '<p style="color:#777">Référence de ton achat : ' . h($code) . '</p><p>Bonne enquête !</p></div>';
-        return ['to' => $row['email'], 'subject' => "Ta murder party « $name » est prête", 'html' => $html, 'text' => $text];
+    $key = $row['scenario'] && isset(scenarios()[$row['scenario']]) ? $row['scenario'] : null;
+    $scenario = $key ? scenarios()[$key] : null;
+    $ready = $row['party_id'] !== null && $scenario;
+    $button = $ready ? site_url(party_url('reglages.php', ['id' => $row['party_id']])) : site_url('/organisateur/');
+    $cover = $key && is_file(ROOT_DIR . "/public/covers/$key.jpg") ? site_url("/covers/$key.jpg") : site_url('/covers/annees-folles.jpg');
+
+    if ($ready) {
+        $subject = 'Ta murder party « ' . $scenario['name'] . ' » est prête';
+        $title = 'Ta murder party est prête !';
+        $steps = ['Ajoute la date, l’heure et le lieu.', 'Partage le lien d’inscription à tes invités.', 'Attribue les rôles et envoie les fiches : chacun reçoit son personnage et son costume.'];
+        $cta = 'Ouvrir ma soirée';
+    } else {
+        $subject = 'Ton code d’accès Murder party : ' . $code;
+        $title = 'Merci pour ton achat !';
+        $steps = ['Connecte-toi ou crée ton compte organisateur.', 'Saisis ton code dans « Codes d’accès ».', 'Ta soirée est créée : il ne reste qu’à inviter tes amis.'];
+        $cta = 'Utiliser mon code';
     }
-    $text = "Merci pour ton achat !\n\nTon code d’accès : $code\n\nIl permet de créer 1 murder party.\n"
-        . ($name ? "Il permet de créer la murder party « $name ».\n" : '')
-        . "1. Connecte-toi (ou crée ton compte) : $url\n2. Saisis le code dans « Codes d’accès ».\n3. Ta soirée est créée.\n\nBonne enquête !";
-    $html = '<div style="font-family:Georgia,serif;max-width:520px;margin:auto;color:#2a211c">'
-        . '<h1 style="font-size:22px">Merci pour ton achat !</h1>'
-        . '<p>Ton code d’accès, valable pour ' . ($name ? 'la murder party <strong>« ' . h($name) . ' »</strong>' : '1 murder party') . ' :</p>'
-        . '<p style="font-size:26px;font-weight:bold;letter-spacing:2px;background:#f3e6cc;padding:14px;text-align:center;border-radius:8px">' . h($code) . '</p>'
-        . '<ol><li>Connecte-toi ou crée ton compte : <a href="' . h($url) . '">' . h($url) . '</a></li>'
-        . '<li>Saisis le code dans « Codes d’accès ».</li><li>Ta soirée est créée.</li></ol>'
-        . '<p>Bonne enquête !</p></div>';
-    return ['to' => $row['email'], 'subject' => "Ton code d’accès Murder party : $code", 'html' => $html, 'text' => $text];
+
+    $text = "$title\n\n"
+        . ($scenario ? $scenario['name'] . ' — ' . $scenario['theme'] . ', ' . $scenario['players'] . "\n\n" : '')
+        . ($ready ? '' : "Ton code d’accès : $code\n\n")
+        . implode("\n", array_map(static fn ($n, $s) => ($n + 1) . ". $s", array_keys($steps), $steps))
+        . "\n\n$cta : $button\n\n" . ($ready ? "Référence de ton achat : $code\n\n" : '') . "Bonne enquête !\nLes murder parties de la Tanière Geek";
+
+    $serif = "Georgia,'Times New Roman',serif";
+    $sans = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
+    $stepsHtml = '';
+    foreach ($steps as $n => $step) {
+        $stepsHtml .= '<tr><td width="44" valign="top" style="padding:0 0 16px">'
+            . '<div style="width:34px;height:34px;line-height:34px;border-radius:17px;background:#8e2236;color:#f3e6cc;text-align:center;font:bold 17px/34px ' . $sans . '">' . ($n + 1) . '</div></td>'
+            . '<td valign="middle" style="padding:0 0 16px 8px;color:#e8dccb;font:18px/1.5 ' . $sans . '">' . h($step) . '</td></tr>';
+    }
+    $html = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+        . '<meta name="color-scheme" content="dark light"><title>' . h($subject) . '</title></head>'
+        . '<body style="margin:0;padding:0;background:#141110">'
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#141110"><tr><td align="center" style="padding:24px 12px">'
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px">'
+        . '<tr><td align="center" style="padding:0 0 18px;color:#c4566a;font:600 13px ' . $sans . ';letter-spacing:3px;text-transform:uppercase">Les murder parties de la Tanière Geek</td></tr>'
+        . '<tr><td style="background:#1f1a17;border:1px solid #3a2f29;border-radius:16px;overflow:hidden">'
+        . '<img src="' . h($cover) . '" width="620" alt="' . h($scenario['name'] ?? 'Murder party') . '" style="display:block;width:100%;max-width:620px;height:auto;border:0;border-radius:16px 16px 0 0">'
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:30px 32px 34px">'
+        . ($scenario ? '<p style="margin:0 0 8px;color:#c4566a;font:600 13px ' . $sans . ';letter-spacing:2px;text-transform:uppercase">' . h($scenario['theme'] . ' · ' . $scenario['players']) . '</p>' : '')
+        . '<h1 style="margin:0 0 6px;color:#f3e6cc;font:normal 34px/1.2 ' . $serif . '">' . h($title) . '</h1>'
+        . ($scenario ? '<p style="margin:0 0 18px;color:#f3e6cc;font:italic 24px/1.3 ' . $serif . '">« ' . h($scenario['name']) . ' »</p>'
+            . '<p style="margin:0 0 26px;color:#cdbfae;font:italic 17px/1.6 ' . $serif . '">' . h(email_teaser($scenario['pitch'])) . '</p>' : '')
+        . ($ready ? '' : '<p style="margin:0 0 8px;color:#cdbfae;font:17px ' . $sans . '">Ton code d’accès :</p>'
+            . '<p style="margin:0 0 26px;padding:18px;background:#141110;border:2px dashed #8e2236;border-radius:12px;text-align:center;color:#f3e6cc;font:bold 26px Menlo,Consolas,monospace;letter-spacing:2px;white-space:nowrap">' . h($code) . '</p>')
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 10px">' . $stepsHtml . '</table>'
+        . '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 24px"><tr><td style="border-radius:10px;background:#8e2236">'
+        . '<a href="' . h($button) . '" style="display:inline-block;padding:16px 30px;color:#ffffff;font:bold 19px ' . $sans . ';text-decoration:none;border-radius:10px">' . h($cta) . ' →</a></td></tr></table>'
+        . '<p style="margin:0;color:#e8dccb;font:italic 20px ' . $serif . '">Bonne enquête !</p>'
+        . '</td></tr></table></td></tr>'
+        . '<tr><td align="center" style="padding:18px 10px 0;color:#8a7d70;font:13px/1.6 ' . $sans . '">'
+        . ($ready ? 'Référence de ton achat : ' . h($code) . '<br>' : '')
+        . '<a href="' . h(site_url('/')) . '" style="color:#8a7d70">' . h(parse_url(site_url('/'), PHP_URL_HOST)) . '</a></td></tr>'
+        . '</table></td></tr></table></body></html>';
+    return ['to' => $row['email'], 'subject' => $subject, 'html' => $html, 'text' => $text];
 }
 
 /** Vérifie la signature d'un webhook Stripe (en-tête Stripe-Signature). */
