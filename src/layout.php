@@ -18,12 +18,19 @@ function page_header(string $title, ?array $organizer = null, string $active = '
     <meta name="color-scheme" content="dark">
     <title><?= h($title) ?></title>
     <?php if ($share): ?>
+    <?php if (!empty($share['canonical'])): ?><link rel="canonical" href="<?= h($share['canonical']) ?>">
+    <meta property="og:url" content="<?= h($share['canonical']) ?>"><?php endif; ?>
+    <meta property="og:site_name" content="Les murder parties de la Tanière Geek">
+    <meta property="og:locale" content="fr_FR">
     <meta property="og:type" content="website">
     <meta property="og:title" content="<?= h($share['title']) ?>">
     <meta property="og:description" content="<?= h($share['description']) ?>">
     <meta name="description" content="<?= h($share['description']) ?>">
     <?php if (!empty($share['image'])): ?><meta property="og:image" content="<?= h($share['image']) ?>">
     <meta name="twitter:card" content="summary_large_image"><?php endif; ?>
+    <?php foreach ($share['jsonld'] ?? [] as $data): ?>
+    <script type="application/ld+json"><?= json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?></script>
+    <?php endforeach; ?>
     <?php endif; ?>
     <meta name="theme-color" content="#141110">
     <meta name="apple-mobile-web-app-title" content="Murder party">
@@ -33,7 +40,7 @@ function page_header(string $title, ?array $organizer = null, string $active = '
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
     <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-    <link rel="stylesheet" href="/assets/app.css?v=16">
+    <link rel="stylesheet" href="/assets/app.css?v=17">
     <script src="/assets/app.js?v=4" defer></script>
 </head>
 <body<?= $organizer ? ' class="admin"' : ($active === 'home' ? ' class="home"' : '') ?>>

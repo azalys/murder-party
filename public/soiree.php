@@ -9,6 +9,7 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/src/bootstrap.php';
 
 send_security_headers();
+header('X-Robots-Tag: noindex, nofollow'); // page d'une soirée privée : pas dans les moteurs
 start_session();
 
 $slug = is_string($_GET['s'] ?? null) ? $_GET['s'] : '';

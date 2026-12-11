@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /organisateur/
+Disallow: /admin/
+Disallow: /soiree.php
+Disallow: /merci.php
+Disallow: /stripe-webhook.php
+
+Sitemap: https://murderparty.latanieregeek.com/sitemap.php

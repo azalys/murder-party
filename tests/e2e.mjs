@@ -184,6 +184,9 @@ try {
   await check('parcours acheteur : scénario choisi, compte créé, paiement, soirée prête', async () => {
     await buyer.goto(BASE + '/');
     await buyer.locator('.dossier', { hasText: 'La Dernière Nuit de l’Albatros' }).getByRole('link').click();
+    await buyer.waitForURL(`${BASE}/acheter.php?scenario=pirates`);
+    assert.match(await buyer.locator('script[type="application/ld+json"]').first().textContent(), /"price":"9.90"/);
+    await buyer.getByRole('button', { name: 'Payer 9,90 €' }).click();
     await buyer.waitForURL(/creer-compte\.php$/);
     await buyer.getByText('tu paieras « La Dernière Nuit de l’Albatros » juste après').waitFor();
     await buyer.fill('#email', 'acheteur@example.test');
@@ -764,6 +767,21 @@ try {
     await orga.getByText('Murder party « Silence sur Méridienne » supprimée').waitFor();
     assert.match(orga.lastDialog, /4 inscrit\(s\) et ses 10 personnage\(s\)/);
     assert.equal(await orga.locator('ul.list > li.item').count(), before - 1);
+  });
+
+  await check('référencement : sitemap, robots, llms.txt, FAQ, soirées privées non indexées', async () => {
+    const sitemap = await (await pub.request.get(`${BASE}/sitemap.php`)).text();
+    assert.equal((sitemap.match(/acheter\.php\?scenario=/g) || []).length, 8);
+    assert.match(await (await pub.request.get(`${BASE}/robots.txt`)).text(), /Disallow: \/soiree\.php/);
+    const llms = await (await pub.request.get(`${BASE}/llms.txt`)).text();
+    for (const name of ['Le Banquet de Haute-Roche', 'Silence sur Méridienne', 'Minuit au Lys Pourpre']) assert.ok(llms.includes(name), name);
+    await pub.goto(BASE + '/');
+    await pub.getByRole('heading', { name: /Pas d’idée pour ta soirée de Noël ou ton 31/ }).waitFor();
+    const ld = await pub.locator('script[type="application/ld+json"]').allTextContents();
+    assert.ok(ld.some((t) => t.includes('"FAQPage"')) && ld.some((t) => t.includes('"ItemList"')));
+    assert.equal(await pub.locator('link[rel=canonical]').getAttribute('href'), `${BASE}/`);
+    const res = await pub.request.get(publicUrl);
+    assert.match(res.headers()['x-robots-tag'] || '', /noindex/);
   });
 
   await check('mentions légales accessibles depuis le pied de page', async () => {

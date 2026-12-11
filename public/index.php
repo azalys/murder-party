@@ -15,10 +15,38 @@ if (current_organizer()) {
 
 $price = format_price(party_price_cents());
 $scenarios = scenarios();
-page_header('Murder party — ta soirée enquête clé en main', null, 'home', null, [
-    'title' => 'Murder party clé en main — ' . $price . ' la soirée',
-    'description' => count($scenarios) . ' scénarios illustrés de 4 à 10 joueurs : fiches personnages, costumes, inscriptions et envoi par e-mail.',
-    'image' => site_url('/covers/annees-folles.webp'),
+$faq = [
+    ['Qu’est-ce qu’une murder party ?', 'Un jeu d’enquête grandeur nature entre amis : un meurtre a eu lieu pendant la soirée, chaque invité incarne un suspect avec ses secrets et ses objectifs, et tout le monde cherche le coupable… qui est l’un des joueurs.'],
+    ['Combien de joueurs faut-il ?', 'Chaque enquête se joue de 4 à 10 joueurs. Les 4 rôles indispensables (dont le coupable) sont attribués en premier ; les autres s’ajoutent selon le nombre d’inscrits.'],
+    ['Combien de temps dure une partie ?', 'Comptez environ 2 h 30 de jeu : accueil en personnage, trois tours d’enquête ponctués de révélations, puis les accusations et la solution. Idéal pour un dîner ou une soirée.'],
+    ['Qu’est-ce qui est fourni pour 9,90 € ?', 'Le scénario complet (intrigue, indices, déroulé minute par minute, solution), dix fiches personnages avec histoire, liens, secrets et objectifs, une illustration de costume par rôle, une page d’inscription à partager et l’envoi des fiches par e-mail. Le prix couvre toute la tablée.'],
+    ['Faut-il des costumes ?', 'Ce n’est pas obligatoire, mais c’est la moitié du plaisir ! Chaque fiche donne une idée de tenue illustrée, avec une option simple à faire avec des vêtements du quotidien.'],
+    ['L’organisateur peut-il jouer aussi ?', 'Oui. Le site attribue les rôles et envoie les fiches à ta place : tu peux recevoir un personnage comme les autres, sans connaître la solution.'],
+    ['Pour quelles occasions ?', 'Noël en famille, réveillon du Nouvel An, anniversaire, enterrement de vie de jeune fille ou de garçon, soirée entre collègues, Halloween… dès qu’on est 4 à 10 autour d’une table.'],
+];
+$home = site_url('/');
+$products = [];
+foreach ($scenarios as $key => $s) {
+    $products[] = [
+        '@type' => 'Product',
+        'name' => 'Murder party : ' . $s['name'],
+        'description' => $s['theme'] . ', ' . $s['players'] . '. ' . email_teaser($s['pitch'], 200),
+        'image' => site_url('/covers/' . $key . '.jpg'),
+        'url' => site_url('/acheter.php?scenario=' . $key),
+        'brand' => ['@type' => 'Brand', 'name' => 'La Tanière Geek'],
+        'offers' => ['@type' => 'Offer', 'price' => number_format(party_price_cents() / 100, 2, '.', ''), 'priceCurrency' => 'EUR', 'availability' => 'https://schema.org/InStock', 'url' => site_url('/acheter.php?scenario=' . $key)],
+    ];
+}
+page_header('Murder party clé en main pour Noël, le Nouvel An ou un anniversaire — 9,90 € | La Tanière Geek', null, 'home', null, [
+    'title' => 'Pas d’idée pour Noël ou ton 31 ? Organise une murder party clé en main',
+    'description' => count($scenarios) . ' kits de murder party prêts à jouer, de 4 à 10 joueurs : scénario complet, personnages avec secrets et objectifs, costumes illustrés, invitations et fiches envoyées par e-mail. ' . $price . ' la soirée.',
+    'image' => site_url('/covers/annees-folles.jpg'),
+    'canonical' => $home,
+    'jsonld' => [
+        ['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => 'Les murder parties de la Tanière Geek', 'url' => $home, 'inLanguage' => 'fr-FR'],
+        ['@context' => 'https://schema.org', '@type' => 'ItemList', 'name' => 'Kits de murder party clé en main', 'itemListElement' => array_map(static fn ($p, $i) => ['@type' => 'ListItem', 'position' => $i + 1, 'item' => $p], $products, array_keys($products))],
+        ['@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => array_map(static fn ($f) => ['@type' => 'Question', 'name' => $f[0], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f[1]]], $faq)],
+    ],
 ]);
 $n = 0;
 ?>
@@ -41,6 +69,27 @@ $n = 0;
             <span class="stamp"><span class="stamp-price"><?= h($price) ?></span><span>la soirée · 4 à 10 joueurs</span></span>
         </p>
     </div>
+</section>
+
+<section class="occasion" aria-labelledby="occasion-title">
+    <h2 id="occasion-title">Pas d’idée pour ta soirée de Noël ou ton 31&nbsp;? <em>Et si tu organisais une murder party&nbsp;?</em></h2>
+    <div class="occasion-cols">
+        <p class="occasion-lead">Tout est prévu. Le scénario, les dix personnages, leurs liens, leurs secrets et leurs objectifs, l’idée de costume de chacun, les révélations à lire au bon moment et la solution. Tu partages un lien, tes invités s’inscrivent, chacun reçoit sa fiche par e-mail. Le soir venu, il ne reste qu’à jouer.</p>
+        <ul class="occasion-list typewriter">
+            <li>Noël en famille</li>
+            <li>Réveillon du 31</li>
+            <li>Anniversaire</li>
+            <li>EVJF &amp; EVG</li>
+            <li>Soirée entre collègues</li>
+            <li>Halloween</li>
+        </ul>
+    </div>
+    <ul class="included">
+        <li><strong>Un scénario complet</strong>intrigue, indices, déroulé minute par minute, solution</li>
+        <li><strong>Dix personnages</strong>chacun avec son histoire, ses secrets et son but pour la soirée</li>
+        <li><strong>Un costume illustré par rôle</strong>avec une version simple, faite avec ce qu’on a dans le placard</li>
+        <li><strong>Les invitations</strong>une page d’inscription à partager par WhatsApp ou e-mail</li>
+    </ul>
 </section>
 
 <section class="procedure" aria-labelledby="steps-title">
@@ -88,6 +137,17 @@ $n = 0;
         </ul>
         <p><a class="btn-noir" href="#enquetes">Ouvrir un dossier</a></p>
     </div>
+</section>
+
+<section class="faq" aria-labelledby="faq-title">
+    <p class="typewriter section-label">Interrogatoire</p>
+    <h2 id="faq-title">Questions fréquentes</h2>
+    <?php foreach ($faq as [$q, $answer]): ?>
+    <details>
+        <summary><?= h($q) ?></summary>
+        <p><?= h($answer) ?></p>
+    </details>
+    <?php endforeach; ?>
 </section>
 
 <footer class="home-foot">

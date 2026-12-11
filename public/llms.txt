@@ -1,0 +1,36 @@
+# Les murder parties de la Tanière Geek
+
+> Kits de murder party clé en main en français, de 4 à 10 joueurs, à 9,90 € la soirée. Idéal quand on n’a pas d’idée pour Noël, le réveillon du Nouvel An, un anniversaire, un EVJF/EVG, une soirée entre collègues ou Halloween.
+
+Une murder party est un jeu d’enquête entre amis : un meurtre a eu lieu, chaque invité incarne un suspect avec ses secrets et ses objectifs, et le coupable est l’un des joueurs.
+
+## Ce qui est fourni pour 9,90 € (pour toute la tablée)
+
+- Le scénario complet : intrigue, indices, déroulé minute par minute (environ 2 h 30 de jeu), révélations et solution.
+- Dix fiches personnages : histoire, liens avec les autres, secrets et objectifs pour la soirée. Un seul coupable parmi les 4 rôles indispensables.
+- Une illustration de costume par personnage, avec une version simple faite avec des vêtements du quotidien.
+- Une page d’inscription à partager (WhatsApp, e-mail) et l’envoi automatique de chaque fiche par e-mail.
+- L’organisateur peut jouer aussi.
+
+## Comment ça marche
+
+1. Choisir une enquête sur https://murderparty.latanieregeek.com/
+2. Créer un compte organisateur gratuit et payer par carte (Stripe).
+3. Partager le lien d’inscription ; chaque invité reçoit son personnage par e-mail.
+4. Jouer la soirée avec le déroulé et la solution.
+
+## Les enquêtes
+
+- [Le Banquet de Haute-Roche](https://murderparty.latanieregeek.com/acheter.php?scenario=medieval) : Médiéval, 4 à 10 joueurs. Hiver 1350. Le comte Aymeric de Haute-Roche donne un grand banquet dans son château perché pour célébrer la fin de la peste dans ses terres. Jongleurs, chevaliers et dames festoient jusqu’au cœur de la nuit. …
+- [Le Dernier Carnaval des Moretti](https://murderparty.latanieregeek.com/acheter.php?scenario=renaissance) : Renaissance, 4 à 10 joueurs. Venise, février 1526, dernière nuit du Carnaval. Le riche marchand d’épices Bartolomeo Moretti donne un bal masqué dans son palais du Grand Canal. …
+- [La Dernière Nuit de l’Albatros](https://murderparty.latanieregeek.com/acheter.php?scenario=pirates) : Pirates, 4 à 10 joueurs. Mer des Caraïbes, 1720. Le navire pirate l’Albatros mouille dans une crique secrète. L’équipage fête la prise d’un galion chargé d’or : rhum, chansons et partage du butin. …
+- [Règlement de comptes à Silver Creek](https://murderparty.latanieregeek.com/acheter.php?scenario=western) : Western, 4 à 10 joueurs. Nevada, 1882. La petite ville minière de Silver Creek fête au saloon la découverte d’un nouveau filon d’argent. Whisky, piano mécanique et danses endiablées. …
+- [Minuit au Lys Pourpre](https://murderparty.latanieregeek.com/acheter.php?scenario=annees-folles) : Années folles, 4 à 10 joueurs. Paris, 1926. Le Lys Pourpre, cabaret de Montmartre, fête ses dix ans : jazz, champagne et robes à franges. …
+- [Coupez ! à l’hôtel Bellerive](https://murderparty.latanieregeek.com/acheter.php?scenario=polar) : Polar années 50, 4 à 10 joueurs. Riviera, 1955. À l’hôtel Bellerive, l’équipe du film « Le Fil d’Ariane » fête son prix au festival. Smokings, robes de cocktail et flashs des photographes. …
+- [Dernière cuvée au Domaine des Saules](https://murderparty.latanieregeek.com/acheter.php?scenario=contemporain) : Contemporain, 4 à 10 joueurs. Bourgogne, un samedi d’orage. Édouard Vasseur, propriétaire du Domaine des Saules, fête ses 60 ans et réunit ses proches pour une annonce qui doit tout changer. …
+- [Silence sur Méridienne](https://murderparty.latanieregeek.com/acheter.php?scenario=futur) : Futur, 4 à 10 joueurs. An 2187. La station de recherche Méridienne orbite autour de Mars. Ce soir, l’équipage fête la réussite du projet Genèse, des graines capables de faire pousser des forêts dans le sol martien. …
+
+## Infos
+
+- [Mentions légales et contact](https://murderparty.latanieregeek.com/mentions-legales.php)
+- Site entièrement réalisé avec l’aide de l’intelligence artificielle.

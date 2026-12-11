@@ -8,23 +8,23 @@ declare(strict_types=1);
 
 require dirname(__DIR__) . '/src/bootstrap.php';
 
-send_security_headers(true, [env('STRIPE_CHECKOUT_ORIGIN', 'https://checkout.stripe.com')]);
+send_security_headers(false, [env('STRIPE_CHECKOUT_ORIGIN', 'https://checkout.stripe.com')]);
 $organizer = current_organizer();
 $price = format_price(party_price_cents());
 $scenarios = scenarios();
 $key = is_string($_REQUEST['scenario'] ?? null) ? $_REQUEST['scenario'] : '';
 $scenario = $scenarios[$key] ?? null;
 
-if ($scenario && !$organizer) {
-    remember_after_login('/acheter.php?scenario=' . $key);
-    flash('info', 'Crée ton compte organisateur (gratuit) : tu paieras « ' . $scenario['name'] . ' » juste après.');
-    redirect('/organisateur/creer-compte.php');
-}
-
 if (is_post()) {
     check_csrf();
     if (!$scenario) {
         redirect('/acheter.php');
+    }
+    if (!$organizer) {
+        // Le paiement se fait depuis un compte : la soirée y sera créée.
+        remember_after_login('/acheter.php?scenario=' . $key);
+        flash('info', 'Crée ton compte organisateur (gratuit) : tu paieras « ' . $scenario['name'] . ' » juste après.');
+        redirect('/organisateur/creer-compte.php');
     }
     if (!stripe_enabled()) {
         flash('error', 'Le paiement en ligne n’est pas encore ouvert. Réessaie bientôt.');
@@ -47,7 +47,25 @@ if (is_post()) {
     exit;
 }
 
-page_header($scenario ? 'Murder party : ' . $scenario['name'] : 'Choisis ton scénario', $organizer, $scenario ? '' : 'shop');
+$share = [];
+if ($scenario) {
+    $url = site_url('/acheter.php?scenario=' . $key);
+    $share = [
+        'title' => 'Murder party « ' . $scenario['name'] . ' » — ' . $scenario['theme'] . ', ' . $scenario['players'],
+        'description' => email_teaser($scenario['pitch'], 150) . ' Kit clé en main : scénario, 10 personnages avec secrets et objectifs, costumes. ' . $price . '.',
+        'image' => site_url('/covers/' . $key . '.jpg'),
+        'canonical' => $url,
+        'jsonld' => [[
+            '@context' => 'https://schema.org', '@type' => 'Product',
+            'name' => 'Murder party : ' . $scenario['name'],
+            'description' => $scenario['pitch'],
+            'image' => site_url('/covers/' . $key . '.jpg'),
+            'brand' => ['@type' => 'Brand', 'name' => 'La Tanière Geek'],
+            'offers' => ['@type' => 'Offer', 'price' => number_format(party_price_cents() / 100, 2, '.', ''), 'priceCurrency' => 'EUR', 'availability' => 'https://schema.org/InStock', 'url' => $url],
+        ]],
+    ];
+}
+page_header($scenario ? 'Murder party ' . $scenario['name'] . ' (' . mb_strtolower($scenario['theme']) . ', ' . $scenario['players'] . ') — kit à ' . $price : 'Choisis ton scénario de murder party', $organizer, 'shop', null, $share);
 ?>
 <p class="back"><a href="<?= $organizer ? '/organisateur/' : '/' ?>">← <?= $organizer ? 'Mes murder parties' : 'Accueil' ?></a></p>
 <?php if ($scenario): ?>
@@ -59,7 +77,7 @@ page_header($scenario ? 'Murder party : ' . $scenario['name'] : 'Choisis ton sc�
     </section>
     <section class="card narrow center buy">
         <p class="price"><?= h($price) ?></p>
-        <p class="help">Scénario complet, 10 fiches personnages illustrées, inscriptions et envoi des fiches par e-mail.</p>
+        <p class="help">Scénario complet, 10 fiches personnages illustrées, inscriptions et envoi des fiches par e-mail.<?= $organizer ? '' : ' Tu crées ton compte gratuit juste avant de payer.' ?></p>
         <?php if (isset($_GET['annule'])): ?><p class="help">Paiement annulé : rien n’a été débité.</p><?php endif; ?>
         <form method="post" action="/acheter.php">
             <?= csrf_field() ?>
