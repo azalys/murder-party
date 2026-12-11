@@ -51,6 +51,19 @@ Ouvre http://localhost:8000, puis clique sur **Créer un compte organisateur**.
   php bin/create-organizer.php toi@example.fr
   ```
 
+## Codes d’accès payants (Stripe)
+
+Le compte organisateur est gratuit ; **chaque murder party se crée avec un code d’accès** (9,90 € par défaut, `PARTY_PRICE_CENTS`).
+
+1. L’acheteur paie sur `/acheter.php` (Stripe Checkout : carte, Apple Pay, Google Pay).
+2. Son code (`MP-XXXX-XXXX`) s’affiche sur `/merci.php` et part par e-mail. Le webhook `/stripe-webhook.php` le crée aussi si la page est fermée trop tôt : un seul code et un seul e-mail par paiement.
+3. Dans « Mes murder parties », il saisit le code dans « Codes d’accès » : 1 soirée de plus à créer. Créer une soirée (vide ou depuis un scénario) consomme un code ; supprimer la soirée ne le rend pas.
+
+Réglages dans `deploy.env` : `STRIPE_SECRET_KEY` et `STRIPE_WEBHOOK_SECRET` (webhook vers `https://TON-SITE/stripe-webhook.php`, événement `checkout.session.completed`). Sans clé, l’achat affiche « pas encore ouvert ».
+
+- Offrir des codes : `php bin/create-codes.php 3` (sur le serveur, dans `~/murder-party`).
+- Compte sans limite (toi) : `php bin/create-codes.php --unlimited ton@email.fr`.
+
 ## Configurer l’envoi des e-mails (Resend)
 
 1. Crée un compte sur https://resend.com et ajoute ton domaine dans **Domains** (enregistrements DNS à ajouter chez ton hébergeur de domaine).
@@ -119,7 +132,7 @@ Une même adresse e-mail peut s’inscrire à plusieurs soirées, mais une seule
 
 ## Sécurité
 
-- Les clés (base, Resend) restent dans `deploy.env` sur ton ordinateur et dans `.env` sur le serveur (lisible par ton compte seul), jamais dans Git. La racine web est `public/` : `src/`, `bin/`, `migrations/` et `.env` ne sont pas accessibles depuis le navigateur.
+- Les clés (base, Resend, Stripe) restent dans `deploy.env` sur ton ordinateur et dans `.env` sur le serveur (lisible par ton compte seul), jamais dans Git. La racine web est `public/` : `src/`, `bin/`, `migrations/` et `.env` ne sont pas accessibles depuis le navigateur.
 - Chaque page organisateur vérifie que la soirée appartient au compte connecté. La base refuse d’attribuer un personnage d’une autre soirée.
 - Mots de passe hashés (`password_hash`), session régénérée à la connexion, déconnexion après 8 h d’inactivité.
 - Limites de tentatives :
@@ -138,7 +151,7 @@ Depuis ton ordinateur, à la racine du projet :
 
 1. Lance les tests de bout en bout. S’ils échouent, rien n’est mis en ligne.
 2. Envoie le dernier commit au serveur par SSH. Les modifications non commitées ne partent pas : le script le signale.
-3. Écrit le `.env` du serveur à partir de `deploy.env` : base, clé Resend, code d’invitation.
+3. Écrit le `.env` du serveur à partir de `deploy.env` : base, clé Resend, clés Stripe, code d’invitation.
 4. Applique les migrations, puis remplace l’ancienne version d’un coup. Si une étape échoue, l’ancienne version reste en ligne.
 5. Vérifie que `SITE_URL` sert bien la nouvelle version.
 
@@ -165,7 +178,7 @@ Depuis ton ordinateur, à la racine du projet :
 npm install && npm run test:e2e
 ```
 
-Le test vérifie d’abord les scénarios, puis **vide la base** `murderparty_test` et vérifie 57 points dans le navigateur :
+Le test vérifie d’abord les scénarios, puis **vide la base** `murderparty_test` et vérifie 62 points dans le navigateur :
 
 - création de compte depuis le site, connexion ;
 - deux soirées, deux personnages, deux inscriptions, doublon d’e-mail refusé dans une même soirée ;

@@ -131,6 +131,9 @@ SERVER_ENV="$(
   env_line MAIL_FROM "$MAIL_FROM"
   env_line MAIL_REPLY_TO "${MAIL_REPLY_TO:-}"
   env_line MAIL_DAILY_LIMIT "$MAIL_DAILY_LIMIT"
+  env_line STRIPE_SECRET_KEY "${STRIPE_SECRET_KEY:-}"
+  env_line STRIPE_WEBHOOK_SECRET "${STRIPE_WEBHOOK_SECRET:-}"
+  env_line PARTY_PRICE_CENTS "${PARTY_PRICE_CENTS:-990}"
 )"
 
 # ---------- envoi, migrations, bascule ----------
