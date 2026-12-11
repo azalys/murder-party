@@ -37,9 +37,9 @@ function page_header(string $title, ?array $organizer = null, string $active = '
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
-    <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
-    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <link rel="icon" href="/icons/icon.svg?v=1" type="image/svg+xml">
+    <link rel="icon" href="/icons/icon-192.png?v=1" type="image/png" sizes="192x192">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=1">
     <link rel="stylesheet" href="/assets/app.css?v=18">
     <script src="/assets/app.js?v=4" defer></script>
     <script src="/assets/consent.js?v=1" defer></script>

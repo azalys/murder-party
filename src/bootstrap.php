@@ -113,6 +113,11 @@ function is_unique_violation(Throwable $e): bool
 // ---------------------------------------------------------------- HTTP
 
 /** En-têtes de sécurité communs à toutes les pages. */
+// La page est gardée en mémoire jusqu'à la fin : une session ouverte en cours de page (jeton CSRF d'un formulaire) peut encore poser son cookie.
+if (PHP_SAPI !== 'cli') {
+    ob_start();
+}
+
 function send_security_headers(bool $private = false, array $formTargets = []): void
 {
     $formAction = trim("'self' " . implode(' ', $formTargets));
@@ -120,8 +125,12 @@ function send_security_headers(bool $private = false, array $formTargets = []): 
     header('X-Content-Type-Options: nosniff');
     header('Referrer-Policy: same-origin');
     header('X-Frame-Options: DENY');
+    // Pages publiques : toujours revalidées, mais compatibles avec le cache retour/avance du navigateur.
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        session_cache_limiter('');
+    }
+    header('Cache-Control: ' . ($private ? 'no-store' : 'private, no-cache'));
     if ($private) {
-        header('Cache-Control: no-store');
         header('X-Robots-Tag: noindex, nofollow');
     }
 }
@@ -184,6 +193,19 @@ function start_session(): void
     session_start();
 }
 
+/** Reprend la session du visiteur s'il en a une ; n'en crée jamais (pages publiques). */
+function resume_session(): bool
+{
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        return true;
+    }
+    if (!isset($_COOKIE[SESSION_NAME])) {
+        return false;
+    }
+    start_session();
+    return true;
+}
+
 function csrf_token(): string
 {
     start_session();
@@ -227,7 +249,9 @@ function flash(string $type, string $message): void
 /** @return list<array{type:string,message:string}> */
 function take_flashes(): array
 {
-    start_session();
+    if (!resume_session()) {
+        return [];
+    }
     $flashes = $_SESSION['flash'] ?? [];
     unset($_SESSION['flash']);
     return $flashes;

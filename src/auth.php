@@ -8,7 +8,9 @@ declare(strict_types=1);
 
 function current_organizer(): ?array
 {
-    start_session();
+    if (!resume_session()) {
+        return null;
+    }
     $id = $_SESSION['organizer_id'] ?? null;
     if (!is_int($id)) {
         return null;

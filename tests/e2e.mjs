@@ -789,6 +789,9 @@ try {
     const ld = await pub.locator('script[type="application/ld+json"]').allTextContents();
     assert.ok(ld.some((t) => t.includes('"FAQPage"')) && ld.some((t) => t.includes('"ItemList"')));
     assert.equal(await pub.locator('link[rel=canonical]').getAttribute('href'), `${BASE}/`);
+    const home = await (await realBrowser.newContext()).request.get(`${BASE}/`);
+    assert.equal(home.headers()['set-cookie'], undefined, 'pas de cookie pour un visiteur anonyme');
+    assert.doesNotMatch(home.headers()['cache-control'] || '', /no-store/);
     const res = await pub.request.get(publicUrl);
     assert.match(res.headers()['x-robots-tag'] || '', /noindex/);
   });
