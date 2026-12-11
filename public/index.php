@@ -20,63 +20,79 @@ page_header('Murder party — ta soirée enquête clé en main', null, 'home', n
     'description' => count($scenarios) . ' scénarios illustrés de 4 à 10 joueurs : fiches personnages, costumes, inscriptions et envoi par e-mail.',
     'image' => site_url('/covers/annees-folles.webp'),
 ]);
+$n = 0;
 ?>
-<section class="landing-hero">
-    <img class="landing-hero-img" src="/covers/annees-folles.webp" alt="" width="1200" height="800" fetchpriority="high">
-    <div class="landing-hero-text">
-        <p class="kicker">Murder party clé en main</p>
-        <h1>Ce soir, l’un de tes invités est un assassin.</h1>
-        <p class="pitch">Choisis une enquête, invite tes amis : chacun reçoit son personnage, ses secrets et l’idée de costume. Toi, tu n’as plus qu’à servir l’apéro.</p>
-        <p class="landing-cta">
-            <a class="button" href="#enquetes">Choisir mon enquête</a>
-            <span class="price-tag"><strong><?= h($price) ?></strong> la soirée · de 4 à 10 joueurs</span>
+<header class="masthead">
+    <a class="wordmark" href="/">
+        <span class="wordmark-small">Les murder parties de</span>
+        <span class="wordmark-big">la Tanière Geek</span>
+    </a>
+    <a class="masthead-login" href="/organisateur/connexion.php">Se connecter</a>
+</header>
+
+<section class="poster">
+    <img class="poster-img" src="/covers/annees-folles.webp" alt="" width="1200" height="800" fetchpriority="high">
+    <div class="poster-text">
+        <p class="typewriter poster-kicker">Affaire n° 1926-04 · Classée confidentielle</p>
+        <h1>Ce soir, l’un de tes invités <em>est un assassin.</em></h1>
+        <p class="poster-pitch">Tu choisis l’enquête, tes amis s’inscrivent, chacun reçoit son rôle, ses secrets et son costume. Toi, tu sers l’apéro et tu regardes les mensonges s’empiler.</p>
+        <p class="poster-cta">
+            <a class="btn-noir" href="#enquetes">Choisir mon enquête</a>
+            <span class="stamp"><span class="stamp-price"><?= h($price) ?></span><span>la soirée · 4 à 10 joueurs</span></span>
         </p>
     </div>
 </section>
 
-<section class="landing-steps" aria-labelledby="steps-title">
-    <h2 id="steps-title" class="visually-hidden">Comment ça marche</h2>
+<section class="procedure" aria-labelledby="steps-title">
+    <h2 id="steps-title" class="typewriter section-label">Procédure</h2>
     <ol>
-        <li><strong>Choisis ton enquête</strong> parmi <?= count($scenarios) ?> histoires complètes, de 4 à 10 joueurs.</li>
-        <li><strong>Partage le lien</strong> : tes amis s’inscrivent en 30 secondes.</li>
-        <li><strong>Attribue les rôles</strong> : chacun reçoit sa fiche et son costume par e-mail.</li>
-        <li><strong>Joue l’enquête</strong>, avec le déroulé et la solution sous la main. Tu peux même jouer aussi.</li>
+        <li><span class="numeral">I</span><strong>Choisis ton enquête.</strong> <?= count($scenarios) ?> histoires complètes, de 4 à 10 joueurs.</li>
+        <li><span class="numeral">II</span><strong>Partage le lien.</strong> Tes amis s’inscrivent en trente secondes, par WhatsApp ou par e-mail.</li>
+        <li><span class="numeral">III</span><strong>Distribue les rôles.</strong> Chacun reçoit sa fiche et l’idée de costume, sans rien savoir des autres.</li>
+        <li><span class="numeral">IV</span><strong>Démasque le coupable.</strong> Le déroulé et la solution sont sous ta main. Tu peux même jouer.</li>
     </ol>
 </section>
 
-<section class="landing-scenarios" id="enquetes" aria-labelledby="scenarios-title">
-    <h2 id="scenarios-title"><?= count($scenarios) ?> enquêtes prêtes à jouer</h2>
-    <p class="lead">Une époque, un décor, dix personnages illustrés et un seul coupable.</p>
-    <ul class="scenario-grid">
-    <?php foreach ($scenarios as $key => $scenario): ?>
-        <li class="scenario-tile">
+<section class="dossiers" id="enquetes" aria-labelledby="scenarios-title">
+    <div class="section-head">
+        <h2 id="scenarios-title">Les dossiers ouverts</h2>
+        <p><?= count($scenarios) ?> enquêtes. Une époque, un décor, dix suspects illustrés, un seul coupable.</p>
+    </div>
+    <ul class="dossier-grid">
+    <?php foreach ($scenarios as $key => $scenario): $n++; ?>
+        <li class="dossier">
             <a href="/acheter.php?scenario=<?= h($key) ?>">
+                <span class="typewriter dossier-tab">Dossier n° <?= sprintf('%02d', $n) ?> — <?= h($scenario['theme']) ?></span>
                 <?php if ($cover = scenario_cover($key)): ?><img src="<?= h($cover) ?>" alt="" width="600" height="400" loading="lazy"><?php endif; ?>
-                <div>
-                    <p class="kicker"><?= h($scenario['theme']) ?> · <?= h($scenario['players']) ?></p>
-                    <h3><?= h($scenario['name']) ?></h3>
-                    <p class="pitch-small"><?= h($scenario['pitch']) ?></p>
-                    <span class="tile-cta">Choisir · <?= h($price) ?></span>
-                </div>
+                <span class="dossier-body">
+                    <span class="dossier-title"><?= h($scenario['name']) ?></span>
+                    <span class="dossier-pitch"><?= h(email_teaser($scenario['pitch'], 170)) ?></span>
+                    <span class="typewriter dossier-foot"><span><?= h($scenario['players']) ?></span><span><?= h($price) ?> →</span></span>
+                </span>
             </a>
         </li>
     <?php endforeach; ?>
     </ul>
 </section>
 
-<section class="landing-offer card" aria-labelledby="offer-title">
-    <h2 id="offer-title"><?= h($price) ?> <span>la soirée, pour toute la tablée : de 4 à 10 joueurs</span></h2>
-    <ul class="offer-list">
-        <li>Scénario complet : intrigue, indices, déroulé et solution</li>
-        <li>10 fiches personnages avec secrets et objectifs</li>
-        <li>Une illustration de costume pour chaque rôle</li>
-        <li>Page d’inscription à partager et envoi des fiches par e-mail</li>
-        <li>Tout reste modifiable : noms, rôles, textes</li>
-    </ul>
-    <p><a class="button" href="#enquetes">Choisir mon enquête</a></p>
-    <p class="help">Choisis ton enquête, crée ton compte gratuit, paie par Stripe : ta soirée est prête.</p>
+<section class="evidence" aria-labelledby="offer-title">
+    <div class="evidence-sheet">
+        <p class="typewriter section-label">Pièces fournies</p>
+        <h2 id="offer-title"><?= h($price) ?> <em>pour toute la tablée.</em></h2>
+        <ul>
+            <li>Le scénario complet : intrigue, indices, déroulé, solution.</li>
+            <li>Dix fiches personnages, avec secrets et objectifs.</li>
+            <li>Une illustration de costume pour chaque rôle.</li>
+            <li>La page d’inscription à partager, et l’envoi des fiches par e-mail.</li>
+            <li>Tout reste modifiable : noms, rôles, textes.</li>
+        </ul>
+        <p><a class="btn-noir" href="#enquetes">Ouvrir un dossier</a></p>
+    </div>
 </section>
 
-<p class="center switch">Déjà acheté une soirée ? <a href="/organisateur/connexion.php">Connecte-toi à ton espace</a> · Tu es joueur ? Utilise le lien envoyé par ton organisateur.</p>
+<footer class="home-foot">
+    <p>Déjà une soirée achetée ? <a href="/organisateur/connexion.php">Connecte-toi à ton espace</a>.</p>
+    <p>Tu es invité·e ? Utilise le lien envoyé par ton organisateur.</p>
+</footer>
 <?php
 page_footer();

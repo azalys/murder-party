@@ -33,10 +33,10 @@ function page_header(string $title, ?array $organizer = null, string $active = '
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
     <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-    <link rel="stylesheet" href="/assets/app.css?v=12">
+    <link rel="stylesheet" href="/assets/app.css?v=13">
     <script src="/assets/app.js?v=4" defer></script>
 </head>
-<body<?= $organizer ? ' class="admin"' : '' ?>>
+<body<?= $organizer ? ' class="admin"' : ($active === 'home' ? ' class="home"' : '') ?>>
 <?php if ($organizer): ?>
 <header class="admin-bar">
     <div class="admin-bar-top">
@@ -55,7 +55,7 @@ function page_header(string $title, ?array $organizer = null, string $active = '
     </nav>
     <?php endif; ?>
 </header>
-<?php elseif (in_array($active, ['home', 'shop'], true)): ?>
+<?php elseif ($active === 'shop'): ?>
 <header class="admin-bar public-bar">
     <div class="admin-bar-top">
         <a class="brand" href="/">Les murder parties de la Tanière Geek</a>

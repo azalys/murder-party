@@ -392,3 +392,92 @@ progress.bar::-moz-progress-bar { background: var(--bordeaux-light); }
 .share-actions .button { flex: 1 1 auto; min-width: 120px; }
 .button-whatsapp { background: #1f8f4e; border-color: #1f8f4e; color: #fff; }
 .button-whatsapp:hover { background: #1a7a43; }
+
+/* ================================================================ Accueil : affiche de film noir, dossier d'enquête */
+.home {
+    --display: "Bodoni Moda", "Bodoni 72", Didot, "Bodoni MT", "Times New Roman", serif;
+    --type: "Special Elite", "American Typewriter", "Courier New", monospace;
+    --red: #b3262f;
+    --paper: #efe4cf;
+    background: #0e0c0b;
+    overflow-x: clip;
+}
+.home .page { padding-top: 0; }
+.home h1, .home h2 { font-family: var(--display); font-weight: 400; letter-spacing: -0.01em; }
+.home em { font-style: italic; }
+.typewriter { font-family: var(--type); text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.78rem; }
+
+/* En-tête */
+.masthead { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding: 22px 0 18px; border-bottom: 1px solid #4a3c35; margin-bottom: 0; }
+.wordmark { text-decoration: none; color: var(--cream); line-height: 1; }
+.wordmark-small { display: block; font-family: var(--type); text-transform: uppercase; letter-spacing: 0.28em; font-size: 0.72rem; color: var(--red); margin-bottom: 6px; }
+.wordmark-big { display: block; font-family: var(--display); font-size: clamp(1.9rem, 5vw, 3.1rem); font-style: italic; }
+.masthead-login { font-family: var(--type); text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.8rem; color: var(--cream); text-decoration: none; border-bottom: 1px solid var(--red); padding-bottom: 3px; white-space: nowrap; }
+.masthead-login:hover { color: #fff; border-bottom-color: var(--cream); }
+
+/* Affiche */
+.poster { position: relative; margin-inline: calc(50% - 50vw); min-height: clamp(520px, 86vh, 860px); display: grid; align-items: end; }
+.poster-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(0.8) contrast(1.05); }
+.poster::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(14, 12, 11, 0.92) 0%, rgba(14, 12, 11, 0.65) 45%, rgba(14, 12, 11, 0.1) 80%), linear-gradient(0deg, #0e0c0b 0%, transparent 30%); }
+.poster-text { position: relative; z-index: 1; width: min(1320px, 100%); margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px) clamp(40px, 8vh, 90px); }
+.poster-kicker { color: var(--red); margin: 0 0 18px; }
+.poster h1 { font-size: clamp(2.6rem, 7.5vw, 6rem); line-height: 0.98; margin: 0; max-width: 11em; color: var(--cream); text-align: left; }
+.poster h1::after { display: none; }
+.poster h1 em { display: block; color: #fff; }
+.poster-pitch { font-size: clamp(1.05rem, 1.6vw, 1.25rem); line-height: 1.6; max-width: 34em; margin: 24px 0 0; color: #ddd2c2; }
+.poster-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 22px 34px; margin: 34px 0 0; }
+
+/* Boutons : angles nets, pas de pilule */
+.btn-noir { display: inline-block; font-family: var(--type); text-transform: uppercase; letter-spacing: 0.16em; font-size: 0.95rem; color: var(--paper); background: var(--red); padding: 17px 30px 15px; text-decoration: none; border: 0; border-radius: 0; box-shadow: 5px 5px 0 #000; transition: transform 0.12s, box-shadow 0.12s; }
+.btn-noir:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 #000; color: #fff; }
+.btn-noir:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 #000; }
+
+/* Tampon du prix */
+.stamp { display: inline-flex; flex-direction: column; align-items: center; padding: 8px 16px 9px; border: 3px double var(--red); color: var(--red); transform: rotate(-6deg); font-family: var(--type); text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.72rem; background: rgba(14, 12, 11, 0.5); }
+.stamp-price { font-family: var(--display); font-size: 2.1rem; letter-spacing: 0; text-transform: none; line-height: 1.1; color: #e04450; }
+
+/* Procédure */
+.procedure { padding: 70px 0 30px; }
+.section-label { color: var(--red); margin: 0 0 26px; font-size: 0.8rem; font-weight: 400; font-family: var(--type); letter-spacing: 0.2em; }
+.procedure ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0; border-top: 1px solid #3b302b; }
+.procedure li { padding: 22px 26px 24px 0; border-bottom: 1px solid #3b302b; color: #cfc4b4; line-height: 1.55; }
+.procedure li + li { padding-left: 26px; border-left: 1px solid #3b302b; }
+.numeral { display: block; font-family: var(--display); font-style: italic; font-size: 2.6rem; line-height: 1; color: var(--red); margin-bottom: 12px; }
+.procedure strong { color: var(--cream); font-weight: 600; }
+@media (max-width: 560px) { .procedure li + li { padding-left: 0; border-left: 0; } }
+
+/* Dossiers */
+.dossiers { padding: 60px 0 20px; }
+.section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 30px; border-bottom: 1px solid #3b302b; padding-bottom: 18px; margin-bottom: 34px; }
+.section-head h2 { font-size: clamp(2.2rem, 5vw, 3.6rem); margin: 0; color: var(--cream); font-style: italic; }
+.section-head p { margin: 0; color: var(--muted); max-width: 30em; }
+.dossier-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 40px 28px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); }
+.dossier a { display: block; color: inherit; text-decoration: none; }
+.dossier-tab { display: inline-block; color: #1a1412; background: var(--paper); padding: 5px 12px 4px; font-size: 0.68rem; }
+.dossier img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; filter: grayscale(0.85) contrast(1.1) brightness(0.85); transition: filter 0.35s; border-top: 3px solid var(--paper); }
+.dossier a:hover img, .dossier a:focus-visible img { filter: none; }
+.dossier-body { display: block; padding: 16px 0 0; }
+.dossier-title { display: block; font-family: var(--display); font-size: 1.65rem; line-height: 1.12; color: var(--cream); }
+.dossier a:hover .dossier-title { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.dossier-pitch { display: block; margin: 10px 0 14px; color: #bfb3a3; font-size: 0.95rem; line-height: 1.55; }
+.dossier-foot { display: flex; justify-content: space-between; border-top: 1px dashed #4a3c35; padding-top: 10px; color: var(--muted); font-size: 0.7rem; }
+.dossier-foot span:last-child { color: var(--cream); }
+
+/* Pièces fournies */
+.evidence { padding: 70px 0 30px; }
+.evidence-sheet { max-width: 760px; margin: 0 auto; background: var(--paper); color: #241c18; padding: clamp(28px, 5vw, 54px); box-shadow: 10px 10px 0 #000; transform: rotate(-0.6deg); position: relative; }
+.evidence-sheet::before { content: "PIÈCE À CONVICTION"; position: absolute; top: 18px; right: 18px; font-family: var(--type); font-size: 0.7rem; letter-spacing: 0.2em; color: var(--red); border: 2px solid var(--red); padding: 4px 8px; transform: rotate(4deg); }
+.evidence-sheet h2 { font-size: clamp(2.4rem, 6vw, 3.6rem); margin: 0 0 18px; color: #1a1412; line-height: 1.05; }
+.evidence-sheet h2 em { display: block; font-size: 0.5em; color: var(--red); }
+.evidence-sheet ul { list-style: none; padding: 0; margin: 0 0 30px; font-family: var(--type); font-size: 0.95rem; line-height: 1.6; }
+.evidence-sheet li { padding: 8px 0 8px 30px; border-bottom: 1px dotted #b9a98d; position: relative; }
+.evidence-sheet li::before { content: "✕"; position: absolute; left: 4px; color: var(--red); }
+.evidence-sheet .section-label { margin-bottom: 10px; }
+
+.home-foot { text-align: center; color: var(--muted); padding: 40px 0 10px; border-top: 1px solid #3b302b; margin-top: 50px; font-size: 0.95rem; }
+.home-foot p { margin: 6px 0; }
+.home-foot a { color: var(--cream); }
+
+@media (prefers-reduced-motion: reduce) { .btn-noir, .dossier img { transition: none; } }
+.home h2.section-label { font-family: var(--type); font-size: 0.8rem; letter-spacing: 0.2em; }
+.stamp { margin-left: 6px; }

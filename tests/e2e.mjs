@@ -95,10 +95,10 @@ try {
 
   await check('accueil : scénarios, prix, lien vers la création de compte', async () => {
     await orga.goto(BASE + '/');
-    assert.equal(await orga.locator('.scenario-grid li').count(), 8);
+    assert.equal(await orga.locator('.dossier-grid li').count(), 8);
     await orga.getByText('9,90 €').first().waitFor();
     await orga.getByRole('link', { name: 'Choisir mon enquête' }).first().waitFor();
-    await orga.locator('.public-bar').getByRole('link', { name: 'Se connecter' }).waitFor();
+    await orga.locator('.masthead').getByRole('link', { name: 'Se connecter' }).waitFor();
     await orga.goto(`${BASE}/organisateur/creer-compte.php`);
   });
 
@@ -151,7 +151,7 @@ try {
     await orga.getByRole('button', { name: 'Déconnexion' }).click();
     await orga.waitForURL(`${BASE}/`);
     await orga.getByText('Tu es déconnecté·e.').waitFor();
-    await orga.locator('.public-bar').getByRole('link', { name: 'Se connecter' }).click();
+    await orga.locator('.masthead').getByRole('link', { name: 'Se connecter' }).click();
     await orga.waitForURL(/connexion\.php$/);
     await orga.fill('#email', 'orga@example.test');
     await orga.fill('#password', 'pas-le-bon-mot-de-passe');
@@ -183,7 +183,7 @@ try {
   let boughtCode;
   await check('parcours acheteur : scénario choisi, compte créé, paiement, soirée prête', async () => {
     await buyer.goto(BASE + '/');
-    await buyer.locator('.scenario-tile', { hasText: 'La Dernière Nuit de l’Albatros' }).getByRole('link').click();
+    await buyer.locator('.dossier', { hasText: 'La Dernière Nuit de l’Albatros' }).getByRole('link').click();
     await buyer.waitForURL(/creer-compte\.php$/);
     await buyer.getByText('tu paieras « La Dernière Nuit de l’Albatros » juste après').waitFor();
     await buyer.fill('#email', 'acheteur@example.test');
