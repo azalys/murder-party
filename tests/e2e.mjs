@@ -733,6 +733,10 @@ try {
     assert.match(achats, /Soirée « La Dernière Nuit de l’Albatros »/);
     assert.match(await orga.locator('.bars').innerText(), /La Dernière Nuit de l’Albatros\s+1 soirée · 1 vendue/);
     assert.ok((await orga.locator('#soirees tbody tr').count()) >= 3);
+    const row = await orga.locator('#soirees tr', { hasText: 'La Dernière Nuit de l’Albatros' }).innerText();
+    assert.match(row, /acheteur@example\.test/);
+    assert.match(row, /Payé 9,90 €/);
+    assert.match(await orga.locator('#soirees tr', { hasText: 'Le Dernier Toast' }).innerText(), /Code offert/);
   });
 
   await check('admin : renvoi de l’e-mail d’achat et d’une fiche joueur', async () => {

@@ -52,11 +52,15 @@ $purchases = q('SELECT c.*, o.email AS organizer_email, p.name AS party_name
              LEFT JOIN organizers o ON o.id = c.redeemed_by
              LEFT JOIN parties p ON p.id = c.party_id
                  ORDER BY c.created_at DESC LIMIT 100')->fetchAll();
-$parties = q("SELECT p.id, p.name, p.scenario, p.event_date, p.created_at, o.email AS organizer_email,
+$parties = q("SELECT p.id, p.name, p.scenario, p.event_date, p.created_at, o.email AS organizer_email, o.unlimited,
+                     c.code, c.amount_cents, c.stripe_session_id, c.created_at AS paid_at,
+                     (SELECT count(*) FROM characters ch WHERE ch.party_id = p.id) AS characters,
+                     (SELECT count(*) FROM participants x WHERE x.party_id = p.id AND x.character_id IS NOT NULL) AS assigned,
                      (SELECT count(*) FROM participants x WHERE x.party_id = p.id) AS participants,
                      (SELECT count(*) FROM participants x WHERE x.party_id = p.id AND x.send_status = 'sent') AS sent,
                      (SELECT count(*) FROM participants x WHERE x.party_id = p.id AND x.send_status = 'failed') AS failed
                 FROM parties p JOIN organizers o ON o.id = p.organizer_id
+           LEFT JOIN access_codes c ON c.party_id = p.id
                ORDER BY p.created_at DESC LIMIT 200")->fetchAll();
 $organizers = q('SELECT o.id, o.email, o.created_at, o.unlimited, o.admin,
                         (SELECT count(*) FROM parties p WHERE p.organizer_id = o.id) AS parties
@@ -74,6 +78,33 @@ page_header('Administration', $admin, 'admin');
     <li><strong><?= (int) $stats['participants'] ?></strong> inscrits</li>
     <li><strong><?= (int) $stats['sent'] ?></strong> fiches envoyées<?= $stats['failed'] ? ' · <span class="bad">' . (int) $stats['failed'] . ' en échec</span>' : '' ?></li>
 </ul>
+
+<section class="card" id="soirees" aria-labelledby="soirees-title">
+    <h2 id="soirees-title">Enquêtes achetées et soirées (<?= count($parties) ?>)</h2>
+    <?php if (!$parties): ?><p class="help">Aucune soirée pour l’instant.</p><?php else: ?>
+    <div class="table-wrap"><table class="admin-table">
+        <thead><tr><th>Enquête</th><th>Organisateur</th><th>Paiement</th><th>Soirée prévue</th><th>Inscrits</th><th>Rôles attribués</th><th>Fiches</th></tr></thead>
+        <tbody>
+        <?php foreach ($parties as $p): ?>
+            <tr>
+                <td><a href="/admin/soiree.php?id=<?= (int) $p['id'] ?>"><?= h($p['name']) ?></a><br><span class="meta"><?= h($p['scenario'] ? ($scenarios[$p['scenario']]['theme'] ?? '') : 'Écrite à la main') ?> · créée le <?= h(format_datetime($p['created_at'])) ?></span></td>
+                <td class="email"><?= h($p['organizer_email']) ?></td>
+                <td>
+                    <?php if ($p['stripe_session_id']): ?><span class="paid">Payé <?= h(format_price((int) $p['amount_cents'])) ?></span><br><span class="meta"><?= h(format_datetime($p['paid_at'])) ?></span>
+                    <?php elseif ($p['code']): ?>Code offert<br><span class="meta"><?= h($p['code']) ?></span>
+                    <?php elseif ($p['unlimited']): ?>Compte illimité
+                    <?php else: ?><span class="bad">Sans paiement</span><?php endif; ?>
+                </td>
+                <td><?= h(format_event_date($p['event_date'])) ?></td>
+                <td><strong><?= (int) $p['participants'] ?></strong> / <?= (int) $p['characters'] ?></td>
+                <td><?= (int) $p['assigned'] ?></td>
+                <td><?= (int) $p['sent'] ?> envoyée<?= $p['sent'] > 1 ? 's' : '' ?><?= $p['failed'] ? '<br><span class="bad">' . (int) $p['failed'] . ' en échec</span>' : '' ?></td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table></div>
+    <?php endif; ?>
+</section>
 
 <section class="card" aria-labelledby="sc-title">
     <h2 id="sc-title">Scénarios choisis</h2>
@@ -124,23 +155,7 @@ page_header('Administration', $admin, 'admin');
     <?php endif; ?>
 </section>
 
-<section class="card" id="soirees" aria-labelledby="soirees-title">
-    <h2 id="soirees-title">Soirées</h2>
-    <div class="table-wrap"><table class="admin-table">
-        <thead><tr><th>Soirée</th><th>Organisateur</th><th>Date</th><th>Inscrits</th><th>Fiches</th></tr></thead>
-        <tbody>
-        <?php foreach ($parties as $p): ?>
-            <tr>
-                <td><a href="/admin/soiree.php?id=<?= (int) $p['id'] ?>"><?= h($p['name']) ?></a><br><span class="meta"><?= h($p['scenario'] ? ($scenarios[$p['scenario']]['theme'] ?? '') : 'Écrite à la main') ?></span></td>
-                <td class="email"><?= h($p['organizer_email']) ?></td>
-                <td><?= h(format_event_date($p['event_date'])) ?></td>
-                <td><?= (int) $p['participants'] ?></td>
-                <td><?= (int) $p['sent'] ?> envoyée<?= $p['sent'] > 1 ? 's' : '' ?><?= $p['failed'] ? ' · <span class="bad">' . (int) $p['failed'] . ' échec</span>' : '' ?></td>
-            </tr>
-        <?php endforeach; ?>
-        </tbody>
-    </table></div>
-</section>
+
 
 <section class="card" id="organisateurs" aria-labelledby="orga-title">
     <h2 id="orga-title">Organisateurs</h2>

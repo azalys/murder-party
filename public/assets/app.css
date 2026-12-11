@@ -481,3 +481,4 @@ progress.bar::-moz-progress-bar { background: var(--bordeaux-light); }
 @media (prefers-reduced-motion: reduce) { .btn-noir, .dossier img { transition: none; } }
 .home h2.section-label { font-family: var(--type); font-size: 0.8rem; letter-spacing: 0.2em; }
 .stamp { margin-left: 6px; }
+.paid { color: var(--success); font-weight: 600; }
