@@ -3,6 +3,7 @@
     const KEY = 'mp-cookies';
     const GTM_ID = 'GTM-T6XHG8KH';
     const banner = document.getElementById('cookie-banner');
+    const current = document.getElementById('cookie-current');
 
     const choice = () => {
         try { return localStorage.getItem(KEY); } catch { return null; }
@@ -43,7 +44,14 @@
         if (!target) return;
         const action = target.dataset.cookies;
         if (action === 'settings') {
-            if (banner) banner.hidden = false;
+            if (current && choice()) {
+                current.textContent = 'Ton choix actuel : ' + (choice() === 'yes' ? 'accepté.' : 'refusé.');
+                current.hidden = false;
+            }
+            if (banner) {
+                banner.hidden = false;
+                banner.querySelector('[data-cookies="accept"]').focus();
+            }
             return;
         }
         const before = choice();

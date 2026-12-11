@@ -807,7 +807,8 @@ try {
     await page.reload();
     assert.ok(await page.locator('#cookie-banner').isHidden());
     assert.equal(google.length, 0);
-    await page.locator('.site-foot').getByRole('button', { name: 'Cookies' }).click();
+    await page.locator('.site-foot').getByRole('button', { name: 'Gérer les cookies' }).click();
+    await page.getByText('Ton choix actuel : refusé.').waitFor();
     await page.getByRole('button', { name: 'Accepter' }).click();
     await page.waitForTimeout(200);
     assert.deepEqual(google, ['https://www.googletagmanager.com/gtm.js?id=GTM-T6XHG8KH']);

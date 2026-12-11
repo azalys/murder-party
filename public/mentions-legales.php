@@ -44,7 +44,7 @@ page_header('Mentions légales', current_organizer(), 'legal');
     <h2 id="cookies">Cookies</h2>
     <p><strong>Cookie technique</strong> : un cookie de session, indispensable pour rester connecté à l’espace organisateur. Il ne sert à rien d’autre et disparaît à la déconnexion.</p>
     <p><strong>Mesure d’audience (Google Analytics)</strong> : avec ton accord, nous utilisons Google Analytics pour savoir combien de personnes visitent le site, quelles pages elles consultent et d’où elles viennent. Ils sont chargés via Google Tag Manager. Ces cookies (<code>_ga</code>, <code>_ga_*</code>) sont déposés par Google Ireland Limited et conservés 13 mois au maximum. Les données peuvent être transférées aux États-Unis, dans le cadre du Data Privacy Framework.</p>
-    <p>Ils ne sont déposés que si tu les acceptes. Tu peux les refuser ou retirer ton accord à tout moment, via le lien « Cookies » en bas de chaque page, sans que cela change quoi que ce soit au fonctionnement du site. Aucun cookie publicitaire n’est utilisé.</p>
+    <p>Ils ne sont déposés que si tu les acceptes. Tu peux les refuser ou retirer ton accord à tout moment, via le lien « Gérer les cookies » en bas de chaque page, sans que cela change quoi que ce soit au fonctionnement du site. Aucun cookie publicitaire n’est utilisé.</p>
 
     <h2>Contenus</h2>
     <p>Les scénarios, fiches et illustrations sont fournis pour un usage privé lors de tes soirées. Merci de ne pas les revendre ni les republier.</p>

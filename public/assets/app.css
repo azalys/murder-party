@@ -609,3 +609,6 @@ input:focus, textarea:focus, select:focus { border-color: var(--red); box-shadow
 .cookie-actions { display: flex; gap: 10px; }
 .cookie-banner .button-secondary { color: #241c18; border-color: #241c18; }
 .site-foot .link-button { color: var(--cream); font-size: inherit; letter-spacing: inherit; text-decoration: underline; }
+.cookie-current { display: block; margin-top: 6px; font-family: var(--type); font-size: 0.75rem; letter-spacing: 0.08em; color: var(--red); }
+.cookie-current[hidden] { display: none; }
+.site-foot [data-cookies] { cursor: pointer; }
