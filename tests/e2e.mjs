@@ -32,7 +32,7 @@ async function check(label, fn) {
 const outbox = (codes = false) => {
   try {
     return readdirSync(OUTBOX).sort().map((f) => JSON.parse(readFileSync(join(OUTBOX, f), 'utf8')))
-      .filter((m) => codes === m.subject.startsWith('Ton code d’accès'));
+      .filter((m) => codes !== m.subject.startsWith('Ta fiche personnage'));
   } catch {
     return [];
   }
@@ -97,8 +97,9 @@ try {
     await orga.goto(BASE + '/');
     assert.equal(await orga.locator('.scenario-grid li').count(), 8);
     await orga.getByText('9,90 €').first().waitFor();
-    await orga.getByRole('link', { name: 'Organiser ma soirée' }).first().click();
-    await orga.waitForURL(/creer-compte\.php$/);
+    await orga.getByRole('link', { name: 'Choisir mon enquête' }).first().waitFor();
+    await orga.getByRole('link', { name: 'Se connecter' }).waitFor();
+    await orga.goto(`${BASE}/organisateur/creer-compte.php`);
   });
 
   await check('création de compte : mot de passe trop court, puis différent', async () => {
@@ -119,7 +120,7 @@ try {
     await orga.click('form button[type=submit]');
     await orga.waitForURL(`${BASE}/organisateur/`);
     await orga.getByText('Ton compte est créé.').waitFor();
-    await orga.getByRole('heading', { name: /Mes murder parties/ }).waitFor();
+    await orga.getByRole('heading', { name: /Les murder parties de la Tanière Geek/ }).waitFor();
     await orga.getByText('orga@example.test').waitFor();
   });
 
@@ -158,48 +159,68 @@ try {
     await orga.waitForURL(`${BASE}/organisateur/`);
   });
 
-  console.log('Codes d’accès (Stripe)');
+  console.log('Achat d’un scénario (Stripe)');
   const NO_CREDIT = 'Il te faut un code d’accès pour créer une murder party';
-  const credits = async () => Number(await orga.locator('#codes .credits strong').textContent());
-  await check('sans code, impossible de créer une soirée', async () => {
+  const credits = async () => (await orga.locator('#codes .credits strong').count()) ? Number(await orga.locator('#codes .credits strong').textContent()) : 0;
+  await check('sans code, impossible de créer une soirée : chaque scénario se paie', async () => {
     assert.equal(await credits(), 0);
     await orga.getByRole('link', { name: 'Nouvelle murder party' }).click();
     await orga.waitForURL(`${BASE}/organisateur/#codes`);
     await orga.getByText(NO_CREDIT).waitFor();
-    await orga.locator('li.scenario').first().getByRole('button', { name: 'Créer avec ce scénario' }).click();
-    await orga.getByText(NO_CREDIT).waitFor();
+    const card = orga.locator('li.scenario').first();
+    assert.equal(await card.getByRole('button', { name: 'Créer avec ce scénario' }).count(), 0);
+    assert.equal(await card.getByRole('link', { name: 'Choisir ce scénario · 9,90 €' }).getAttribute('href'), '/acheter.php?scenario=medieval');
+    const csrf = await orga.locator('input[name=csrf]').first().inputValue();
+    await orga.request.post(`${BASE}/organisateur/scenario.php`, { form: { csrf, scenario: 'medieval' } });
+    await orga.goto(`${BASE}/organisateur/`);
     assert.equal(await orga.locator('li.item').count(), 0);
   });
 
+  const buyer = watch(await (await phone()).newPage());
   let boughtCode;
-  await check('achat d’un code : paiement Stripe, code affiché et envoyé par e-mail', async () => {
+  await check('parcours acheteur : scénario choisi, compte créé, paiement, soirée prête', async () => {
+    await buyer.goto(BASE + '/');
+    await buyer.locator('.scenario-tile', { hasText: 'La Dernière Nuit de l’Albatros' }).getByRole('link').click();
+    await buyer.waitForURL(/creer-compte\.php$/);
+    await buyer.getByText('tu paieras « La Dernière Nuit de l’Albatros » juste après').waitFor();
+    await buyer.fill('#email', 'acheteur@example.test');
+    await buyer.fill('#password', PASSWORD);
+    await buyer.fill('#confirm', PASSWORD);
+    await buyer.click('form button[type=submit]');
+    await buyer.waitForURL(`${BASE}/acheter.php?scenario=pirates`);
+    await buyer.getByRole('heading', { name: 'La Dernière Nuit de l’Albatros' }).waitFor();
     const before = outbox(true).length;
-    await orga.getByRole('link', { name: /Acheter un code \(9,90 €\)/ }).click();
-    await orga.getByText('9,90 €', { exact: true }).waitFor();
-    await orga.getByRole('button', { name: 'Payer 9,90 €' }).click();
-    await orga.waitForURL(/\/merci\.php\?session_id=cs_test_/);
-    boughtCode = (await orga.locator('#access-code').textContent()).trim();
-    assert.match(boughtCode, /^MP-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/);
-    const mails = outbox(true).slice(before);
-    assert.equal(mails.length, 1);
-    assert.equal(mails[0].to, 'orga@example.test');
-    assert.ok(mails[0].subject.includes(boughtCode) && mails[0].text.includes(boughtCode));
-    await orga.reload();
-    assert.equal((await orga.locator('#access-code').textContent()).trim(), boughtCode, 'même code au rechargement');
+    await buyer.getByRole('button', { name: 'Payer 9,90 €' }).click();
+    await buyer.waitForURL(/\/merci\.php\?session_id=cs_test_/);
+    await buyer.getByText('Ta murder party « La Dernière Nuit de l’Albatros » est prête.').waitFor();
+    await buyer.reload();
     assert.equal(outbox(true).length, before + 1, 'un seul e-mail par paiement');
+    const mail = outbox(true).find((m) => m.to === 'acheteur@example.test');
+    assert.equal(mail.subject, 'Ta murder party « La Dernière Nuit de l’Albatros » est prête');
+    boughtCode = mail.text.match(/MP-[2-9A-Z]{4}-[2-9A-Z]{4}/)[0];
+    await buyer.getByRole('link', { name: 'Ouvrir ma soirée' }).click();
+    assert.match(await buyer.inputValue('#solution'), /Salomé Kerjean/);
+    await buyer.goto(`${BASE}/organisateur/`);
+    assert.equal(await buyer.locator('li.item').count(), 1);
+    assert.equal(await buyer.locator('li.scenario button', { hasText: 'Créer avec ce scénario' }).count(), 0, 'les autres scénarios restent à acheter');
   });
 
-  await check('code ajouté au compte, une seule fois', async () => {
-    await orga.getByRole('button', { name: 'Utiliser ce code sur mon compte' }).click();
-    await orga.getByText('Code ajouté : tu peux créer ta murder party.').waitFor();
-    assert.equal(await credits(), 1);
+  await check('code réservé à un scénario : la soirée est créée à la saisie', async () => {
+    const [code] = execFileSync('php', ['bin/create-codes.php', '1', 'western'], { encoding: 'utf8' }).trim().split('\n');
+    await buyer.fill('#code', code);
+    await buyer.getByRole('button', { name: 'Ajouter le code' }).click();
+    await buyer.getByText('Code validé : ta murder party est créée.').waitFor();
+    assert.equal(await buyer.inputValue('#name'), 'Règlement de comptes à Silver Creek');
+  });
+
+  await check('un code déjà utilisé ou inconnu est refusé', async () => {
     await orga.fill('#code', boughtCode);
     await orga.getByRole('button', { name: 'Ajouter le code' }).click();
-    await orga.getByText('Ce code est déjà sur ton compte.').waitFor();
+    await orga.getByText('Ce code a déjà été utilisé.').waitFor();
     await orga.fill('#code', 'MP-2222-2222');
     await orga.getByRole('button', { name: 'Ajouter le code' }).click();
     await orga.getByText('Ce code n’existe pas.').waitFor();
-    assert.equal(await credits(), 1);
+    assert.equal(await credits(), 0);
   });
 
   await check('webhook Stripe : signature vérifiée, code envoyé une seule fois', async () => {
@@ -221,9 +242,9 @@ try {
     assert.match(mails[0].text, /MP-[2-9A-Z]{4}-[2-9A-Z]{4}/);
   });
 
-  await check('codes offerts (ligne de commande), saisis sans tirets ni majuscules', async () => {
-    const codes = execFileSync('php', ['bin/create-codes.php', '2'], { encoding: 'utf8' }).trim().split('\n');
-    assert.equal(codes.length, 2);
+  await check('codes libres offerts (ligne de commande), saisis sans tirets ni majuscules', async () => {
+    const codes = execFileSync('php', ['bin/create-codes.php', '3'], { encoding: 'utf8' }).trim().split('\n');
+    assert.equal(codes.length, 3);
     for (const code of codes) {
       await orga.fill('#code', code.replaceAll('-', ' ').toLowerCase());
       await orga.getByRole('button', { name: 'Ajouter le code' }).click();
@@ -294,7 +315,7 @@ try {
     publicUrlB = await orga.inputValue('#share-link');
     assert.notEqual(partyB, partyA);
     assert.notEqual(publicUrlB, publicUrl);
-    await orga.getByRole('link', { name: 'Mes murder parties' }).click();
+    await orga.getByRole('link', { name: 'Les murder parties de la Tanière Geek' }).click();
     assert.equal(await orga.locator('li.item').count(), 2);
   });
 
@@ -686,6 +707,37 @@ try {
     assert.match(mail.html, /<img src="http:\/\/127\.0\.0\.1:\d+\/avatars\/futur\/[a-z0-9-]+\.webp"/);
     assert.match(mail.text, /Exemple de tenue : http:\/\/127\.0\.0\.1:\d+\/avatars\/futur\//);
     await orga.screenshot({ path: join(SHOTS, '7-scenario.png'), fullPage: true });
+  });
+
+  console.log('Administration');
+  await check('admin réservée aux comptes admin', async () => {
+    await other.goto(`${BASE}/admin/`);
+    assert.equal(other.url(), `${BASE}/organisateur/`);
+    execFileSync('php', ['bin/create-codes.php', '--admin', 'orga@example.test']);
+  });
+
+  await check('admin : chiffres, scénarios choisis, achats', async () => {
+    await orga.goto(`${BASE}/organisateur/`);
+    await orga.getByRole('link', { name: 'Admin' }).click();
+    await orga.waitForURL(`${BASE}/admin/`);
+    await orga.getByText('19,80 € encaissés').waitFor();
+    const achats = await orga.locator('#achats').innerText();
+    assert.match(achats, /acheteur@example\.test/);
+    assert.match(achats, /Soirée « La Dernière Nuit de l’Albatros »/);
+    assert.match(await orga.locator('.bars').innerText(), /La Dernière Nuit de l’Albatros\s+1 soirée · 1 vendue/);
+    assert.ok((await orga.locator('#soirees tbody tr').count()) >= 3);
+  });
+
+  await check('admin : renvoi de l’e-mail d’achat et d’une fiche joueur', async () => {
+    const codes = outbox(true).length;
+    await orga.locator('#achats tr', { hasText: 'acheteur@example.test' }).getByRole('button', { name: 'Renvoyer l’e-mail' }).click();
+    await orga.getByText('E-mail d’achat renvoyé à acheteur@example.test.').waitFor();
+    assert.equal(outbox(true).length, codes + 1);
+    await orga.locator('#soirees').getByRole('link', { name: 'Silence sur Méridienne' }).click();
+    const sheets = outbox().length;
+    await orga.locator('#joueurs tbody tr').first().getByRole('button', { name: /la fiche$/ }).click();
+    await orga.getByText(/renvoyée à/).waitFor();
+    assert.equal(outbox().length, sheets + 1);
   });
 
   await check('suppression depuis la liste des soirées, après confirmation', async () => {

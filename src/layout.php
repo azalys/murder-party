@@ -33,14 +33,15 @@ function page_header(string $title, ?array $organizer = null, string $active = '
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
     <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-    <link rel="stylesheet" href="/assets/app.css?v=7">
+    <link rel="stylesheet" href="/assets/app.css?v=10">
     <script src="/assets/app.js?v=3" defer></script>
 </head>
 <body<?= $organizer ? ' class="admin"' : '' ?>>
 <?php if ($organizer): ?>
 <header class="admin-bar">
     <div class="admin-bar-top">
-        <a class="brand" href="/organisateur/"<?= $current('parties') ?>>Mes murder parties</a>
+        <a class="brand" href="/organisateur/"<?= $current('parties') ?>>Les murder parties de la Tanière Geek</a>
+        <?php if (!empty($organizer['admin'])): ?><a href="/admin/"<?= $current('admin') ?>>Admin</a><?php endif; ?>
         <form method="post" action="/organisateur/deconnexion.php">
             <?= csrf_field() ?>
             <button type="submit" class="link-button">Déconnexion</button>
@@ -55,7 +56,7 @@ function page_header(string $title, ?array $organizer = null, string $active = '
     <?php endif; ?>
 </header>
 <?php endif; ?>
-<main class="page">
+<main class="page<?= in_array($active, ['parties', 'admin', 'home', 'shop'], true) ? ' page-wide' : '' ?>">
 <?php foreach ($flashes as $flash): ?>
     <p class="notice notice-<?= h($flash['type']) ?>" role="<?= $flash['type'] === 'error' ? 'alert' : 'status' ?>"><?= h($flash['message']) ?></p>
 <?php endforeach; ?>
