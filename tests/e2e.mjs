@@ -561,7 +561,9 @@ try {
         assert.match(body, /Manoir des Ifs, 12 rue des Lilas, Lyon/);
         assert.match(body, /Garde cette fiche pour toi jusqu’à la soirée\./);
       }
-      assert.ok(mail.text.trim().endsWith('Garde cette fiche pour toi jusqu’à la soirée.'));
+      assert.match(mail.text, /Garde cette fiche pour toi jusqu’à la soirée\.\n\n—\nTu as aimé jouer \? Organise la tienne/);
+      assert.match(mail.html, /Organise la tienne\./);
+      assert.match(mail.html, /utm_campaign=organise-la-tienne/);
     });
     await check(`e-mail de ${firstName} : toute SA fiche, rien de l’autre`, async () => {
       for (const [field, value] of Object.entries(mine)) {

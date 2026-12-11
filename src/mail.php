@@ -59,6 +59,8 @@ function build_character_email(array $event, array $participant, array $characte
         $text .= "\n";
     }
     $text .= $closing . "\n";
+    $promo = site_url('/?utm_source=email&utm_medium=fiche&utm_campaign=organise-la-tienne');
+    $text .= "\n—\nTu as aimé jouer ? Organise la tienne : 8 enquêtes clé en main, de 4 à 10 joueurs, " . format_price(party_price_cents()) . " pour toute la tablée.\n" . $promo . "\n";
 
     // ---- Version HTML : dossier d'enquête « film noir » (styles en ligne, une colonne, lisible sur téléphone)
     $p = static fn (string $value): string => nl2br(h($value), false);
@@ -122,6 +124,15 @@ function build_character_email(array $event, array $participant, array $characte
     $html .= '<tr><td style="background:#efe4cf;padding:22px 28px 30px;">'
         . '<p style="' . $display . 'margin:0;font-size:20px;font-style:italic;color:#b3262f;">' . h($closing) . '</p>'
         . '</td></tr>'
+        . '<tr><td style="padding:28px 0 0;">'
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #3b302b;"><tr><td style="padding:24px 26px;">'
+        . '<p style="' . $type . 'margin:0 0 8px;font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#d9505a;">Après la soirée</p>'
+        . '<p style="' . $display . 'margin:0 0 8px;font-size:26px;line-height:1.15;font-style:italic;color:#efe4cf;">Organise la tienne.</p>'
+        . '<p style="' . $sans . 'margin:0 0 18px;font-size:16px;line-height:1.6;color:#bfb3a3;">8 enquêtes clé en main, de 4 à 10 joueurs&nbsp;: scénario, personnages, costumes, et les fiches partent toutes seules. ' . h(format_price(party_price_cents())) . ' pour toute la tablée.</p>'
+        . '<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="background:#b3262f;">'
+        . '<a href="' . h($promo) . '" style="' . $type . 'display:inline-block;padding:14px 24px;color:#efe4cf;font-size:15px;letter-spacing:3px;text-transform:uppercase;text-decoration:none;">Choisir mon enquête →</a>'
+        . '</td></tr></table>'
+        . '</td></tr></table></td></tr>'
         . '<tr><td align="center" style="' . $sans . 'padding:18px 10px 0;font-size:13px;color:#8a7d70;">'
         . '<a href="' . h(site_url('/')) . '" style="color:#8a7d70;">' . h((string) parse_url(site_url('/'), PHP_URL_HOST)) . '</a></td></tr>'
         . '</table></td></tr></table></body></html>';
