@@ -255,7 +255,48 @@ function fulfill_checkout_session(array $session): ?array
             error_log('E-mail du code ' . $row['id'] . ' non envoyé : ' . $e->getMessage());
         }
     }
+    $notify = env('SALES_NOTIFY_EMAIL');
+    if ($created && $row && filter_var($notify, FILTER_VALIDATE_EMAIL)) {
+        try {
+            send_email(build_sale_notification($row, $notify));
+        } catch (Throwable $e) {
+            error_log('Alerte de vente ' . $row['id'] . ' non envoyée : ' . $e->getMessage());
+        }
+    }
     return $row;
+}
+
+/** Alerte envoyée au vendeur à chaque achat (adresse : SALES_NOTIFY_EMAIL dans .env). */
+function build_sale_notification(array $row, string $to): array
+{
+    $key = $row['scenario'] && isset(scenarios()[$row['scenario']]) ? $row['scenario'] : null;
+    $name = $key ? scenarios()[$key]['name'] : 'Code d’accès sans scénario';
+    $price = format_price((int) $row['amount_cents']);
+    $buyer = $row['email'] ?: 'adresse inconnue';
+    $when = (new DateTimeImmutable('now', new DateTimeZone(env('APP_TIMEZONE', 'Europe/Paris'))))->format('d/m/Y à H:i');
+    $party = $row['party_id'] !== null ? 'soirée créée automatiquement' : 'code à saisir par l’acheteur';
+    $lines = [
+        'Scénario' => $name,
+        'Montant' => $price,
+        'Acheteur' => $buyer,
+        'Code' => $row['code'],
+        'Statut' => $party,
+        'Date' => $when,
+    ];
+    $text = "Nouvelle vente sur Murder party\n\n";
+    $rows = '';
+    foreach ($lines as $label => $value) {
+        $text .= "$label : $value\n";
+        $rows .= '<tr><td style="padding:6px 14px 6px 0;color:#6b5f52">' . h($label) . '</td><td style="padding:6px 0;color:#1a1410"><strong>' . h($value) . '</strong></td></tr>';
+    }
+    $text .= "\nTableau de bord Stripe : https://dashboard.stripe.com/payments\n";
+    $html = '<!doctype html><html lang="fr"><body style="margin:0;padding:24px;background:#efe4cf;font:15px/1.5 Georgia,serif">'
+        . '<h1 style="margin:0 0 6px;font:24px Georgia,serif;color:#b3262f">Nouvelle vente : ' . h($price) . '</h1>'
+        . '<p style="margin:0 0 16px;color:#1a1410">' . h($name) . '</p>'
+        . '<table role="presentation" cellpadding="0" cellspacing="0">' . $rows . '</table>'
+        . '<p style="margin:18px 0 0"><a href="https://dashboard.stripe.com/payments" style="color:#b3262f">Voir dans Stripe →</a></p>'
+        . '</body></html>';
+    return ['to' => $to, 'subject' => "Vente : $name — $price", 'html' => $html, 'text' => $text];
 }
 
 /** Début du pitch, coupé à la fin d'une phrase. */

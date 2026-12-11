@@ -32,7 +32,7 @@ async function check(label, fn) {
 const outbox = (codes = false) => {
   try {
     return readdirSync(OUTBOX).sort().map((f) => JSON.parse(readFileSync(join(OUTBOX, f), 'utf8')))
-      .filter((m) => codes !== m.subject.startsWith('Ta fiche personnage'));
+      .filter((m) => m.to !== 'vente@example.test' && codes !== m.subject.startsWith('Ta fiche personnage'));
   } catch {
     return [];
   }
@@ -210,6 +210,10 @@ try {
     await buyer.getByText('Ta murder party « La Dernière Nuit de l’Albatros » est prête.').waitFor();
     await buyer.reload();
     assert.equal(outbox(true).length, before + 1, 'un seul e-mail par paiement');
+    const sales = readdirSync(OUTBOX).map((f) => JSON.parse(readFileSync(join(OUTBOX, f), 'utf8'))).filter((m) => m.to === 'vente@example.test');
+    assert.equal(sales.length, 1, 'une seule alerte de vente par paiement');
+    assert.equal(sales[0].subject, 'Vente : La Dernière Nuit de l’Albatros — 9,90 €');
+    assert.match(sales[0].text, /Acheteur : acheteur@example\.test/);
     const mail = outbox(true).find((m) => m.to === 'acheteur@example.test');
     assert.equal(mail.subject, 'Ta murder party « La Dernière Nuit de l’Albatros » est prête');
     boughtCode = mail.text.match(/MP-[2-9A-Z]{4}-[2-9A-Z]{4}/)[0];
