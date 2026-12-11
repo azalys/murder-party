@@ -83,7 +83,7 @@ function page_footer(): void
     ?>
 </main>
 <footer class="site-foot">
-    <p><span class="site-foot-brand">Les murder parties de la Tanière Geek</span> · <a href="/mentions-legales.php">Mentions légales</a> · <a href="/mentions-legales.php#contact">Contact</a> · <button type="button" class="link-button" data-cookies="settings">Gérer les cookies</button></p>
+    <p><span class="site-foot-brand">Les murder parties de la Tanière Geek</span> · <a href="/meilleures-murder-parties.php">Bien choisir sa murder party</a> · <a href="/mentions-legales.php">Mentions légales</a> · <a href="/mentions-legales.php#contact">Contact</a> · <button type="button" class="link-button" data-cookies="settings">Gérer les cookies</button></p>
 </footer>
 <div class="cookie-banner" id="cookie-banner" role="dialog" aria-labelledby="cookie-title" hidden>
     <p><strong id="cookie-title">Cookies</strong> On aimerait mesurer l’audience du site avec Google Analytics, pour savoir ce qui vous plaît. Rien de publicitaire. <a href="/mentions-legales.php#cookies">En savoir plus</a><span class="cookie-current" id="cookie-current" hidden></span></p>

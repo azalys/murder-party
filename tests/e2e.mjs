@@ -780,6 +780,13 @@ try {
 
   await check('référencement : sitemap, robots, llms.txt, FAQ, soirées privées non indexées', async () => {
     const sitemap = await (await pub.request.get(`${BASE}/sitemap.php`)).text();
+    assert.match(sitemap, /meilleures-murder-parties\.php/);
+    await pub.goto(`${BASE}/meilleures-murder-parties.php`);
+    await pub.getByRole('heading', { level: 1, name: 'Les meilleures murder parties à faire chez soi' }).waitFor();
+    assert.equal(await pub.locator('.guide-table tbody tr').count(), 8);
+    assert.equal(await pub.locator('.guide-occasion').count(), 9);
+    await pub.getByText('Murder party ou murder parties : comment l’écrire ?').click();
+    await pub.getByText('des murder parties, en gardant le pluriel anglais').waitFor();
     assert.equal((sitemap.match(/acheter\.php\?scenario=/g) || []).length, 8);
     assert.match(await (await pub.request.get(`${BASE}/robots.txt`)).text(), /Disallow: \/soiree\.php/);
     const llms = await (await pub.request.get(`${BASE}/llms.txt`)).text();

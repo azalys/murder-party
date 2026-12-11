@@ -139,6 +139,8 @@ $n = 0;
     </div>
 </section>
 
+<p class="guide-teaser"><a href="/meilleures-murder-parties.php">Quelle murder party choisir pour Noël, le 31, un anniversaire ou un EVJF&nbsp;? Notre guide&nbsp;→</a></p>
+
 <section class="faq" aria-labelledby="faq-title">
     <p class="typewriter section-label">Interrogatoire</p>
     <h2 id="faq-title">Questions fréquentes</h2>

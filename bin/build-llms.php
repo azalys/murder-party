@@ -25,6 +25,7 @@ $out = "# Les murder parties de la Tanière Geek\n\n"
 foreach (scenarios() as $key => $s) {
     $out .= "- [{$s['name']}]($site/acheter.php?scenario=$key) : {$s['theme']}, {$s['players']}. " . email_teaser($s['pitch'], 220) . "\n";
 }
+$out .= "\n## Guide\n\n- [Les meilleures murder parties à faire chez soi : comment choisir, et quelle enquête pour Noël, le 31, un anniversaire ou un EVJF]($site/meilleures-murder-parties.php)\n";
 $out .= "\n## Infos\n\n- [Mentions légales et contact]($site/mentions-legales.php)\n- Site entièrement réalisé avec l’aide de l’intelligence artificielle.\n";
 file_put_contents(dirname(__DIR__) . '/public/llms.txt', $out);
 echo 'public/llms.txt : ' . strlen($out) . " octets\n";
