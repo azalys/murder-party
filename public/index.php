@@ -59,7 +59,7 @@ $n = 0;
 </header>
 
 <section class="poster">
-    <img class="poster-img" src="/covers/annees-folles.webp" srcset="/covers/sm/annees-folles.webp 640w, /covers/annees-folles.webp 1200w" sizes="100vw" alt="" width="1200" height="800" fetchpriority="high">
+    <img class="poster-img" src="/covers/annees-folles.webp?v=2" srcset="/covers/sm/annees-folles.webp?v=2 800w, /covers/annees-folles.webp?v=2 1200w" sizes="100vw" alt="" width="1200" height="800" fetchpriority="high">
     <div class="poster-text">
         <p class="typewriter poster-kicker">Affaire n° 1926-04 · Classée confidentielle</p>
         <h1>Ce soir, l’un de tes invités <em>est un assassin.</em></h1>
@@ -112,7 +112,7 @@ $n = 0;
         <li class="dossier">
             <a href="/acheter.php?scenario=<?= h($key) ?>">
                 <span class="typewriter dossier-tab">Dossier n° <?= sprintf('%02d', $n) ?> — <?= h($scenario['theme']) ?></span>
-                <?php if ($cover = scenario_cover($key)): ?><img src="/covers/sm/<?= h($key) ?>.webp" srcset="/covers/sm/<?= h($key) ?>.webp 640w, <?= h($cover) ?> 1200w" sizes="(max-width: 700px) 100vw, 420px" alt="" width="640" height="430" loading="lazy" decoding="async"><?php endif; ?>
+                <?php if ($cover = scenario_cover($key)): ?><img src="/covers/sm/<?= h($key) ?>.webp?v=2" srcset="/covers/sm/<?= h($key) ?>.webp?v=2 800w, <?= h($cover) ?>?v=2 1200w" sizes="(max-width: 700px) 100vw, 400px" alt="" width="800" height="537" loading="lazy" decoding="async"><?php endif; ?>
                 <span class="dossier-body">
                     <span class="dossier-title"><?= h($scenario['name']) ?></span>
                     <span class="dossier-pitch"><?= h(email_teaser($scenario['pitch'], 170)) ?></span>
