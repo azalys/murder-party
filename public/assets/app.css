@@ -395,10 +395,6 @@ progress.bar::-moz-progress-bar { background: var(--bordeaux-light); }
 
 /* ================================================================ Accueil : affiche de film noir, dossier d'enquête */
 .home {
-    --display: "Bodoni Moda", "Bodoni 72", Didot, "Bodoni MT", "Times New Roman", serif;
-    --type: "Special Elite", "American Typewriter", "Courier New", monospace;
-    --red: #b3262f;
-    --paper: #efe4cf;
     background: #0e0c0b;
     overflow-x: clip;
 }
@@ -482,3 +478,101 @@ progress.bar::-moz-progress-bar { background: var(--bordeaux-light); }
 .home h2.section-label { font-family: var(--type); font-size: 0.8rem; letter-spacing: 0.2em; }
 .stamp { margin-left: 6px; }
 .paid { color: var(--success); font-weight: 600; }
+
+
+/* ================================================================ Charte « film noir » sur tout le site */
+:root {
+    --display: "Bodoni Moda", "Bodoni 72", Didot, "Bodoni MT", "Times New Roman", serif;
+    --type: "Special Elite", "American Typewriter", "Courier New", monospace;
+    --serif: var(--display);
+    --red: #b3262f;
+    --paper: #efe4cf;
+    --bg: #0e0c0b;
+    --surface: #171311;
+    --surface-2: #221c19;
+    --border: #3b302b;
+    --bordeaux: #b3262f;
+    --bordeaux-light: #d9505a;
+    --radius: 0;
+}
+body { background: var(--bg); background-image: none; }
+h1, h2, legend { font-family: var(--display); font-weight: 400; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2.1rem, 5vw, 3rem); line-height: 1.08; }
+h2 { font-style: italic; font-size: 1.6rem; }
+.item-title { font-style: normal; font-size: 1.45rem; }
+.kicker, .event-facts dt, .recap dt, .section-label, .meta-label { font-family: var(--type); letter-spacing: 0.14em; text-transform: uppercase; }
+.kicker { color: var(--red); font-size: 0.75rem; }
+.event-facts dt, .recap dt { font-size: 0.72rem; color: var(--muted); }
+.hero h1::after { width: 48px; height: 2px; background: var(--red); }
+.hero h1 { font-size: clamp(2.4rem, 7vw, 4.2rem); }
+.pitch, .pitch-small { font-family: var(--display); }
+.count { font-family: var(--type); color: var(--red); }
+
+/* Cartes, champs, messages : angles nets */
+.card, .stats li, .event-facts div, .notice, fieldset.outfit, input[type="text"], input[type="email"], input[type="password"], input[type="date"], input[type="time"], textarea, select { border-radius: 0; }
+.card { border-color: var(--border); }
+.event-facts div { border-left: 3px solid var(--red); }
+.notice { border-left: 4px solid var(--red); }
+input:focus, textarea:focus, select:focus { border-color: var(--red); box-shadow: 0 0 0 2px rgba(179, 38, 47, 0.35); }
+.stats strong { font-family: var(--display); font-weight: 400; font-size: 1.9rem; }
+.field label { font-family: var(--type); text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.8rem; font-weight: 400; color: var(--cream); }
+
+/* Boutons comme sur l'accueil */
+.button {
+    border-radius: 0;
+    font-family: var(--type);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.85rem;
+    font-weight: 400;
+    background: var(--red);
+    border-color: var(--red);
+    color: var(--paper);
+    box-shadow: 4px 4px 0 #000;
+    transition: transform 0.12s, box-shadow 0.12s;
+}
+.button:hover { background: var(--red); color: #fff; transform: translate(-1px, -1px); box-shadow: 5px 5px 0 #000; }
+.button:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #000; }
+.button-secondary { background: transparent; color: var(--cream); border-color: #6b5a50; box-shadow: none; }
+.button-secondary:hover { background: var(--surface-2); box-shadow: none; transform: none; }
+.button-danger { background: transparent; color: var(--danger); border-color: var(--danger); box-shadow: none; }
+.button-danger:hover { box-shadow: none; transform: none; }
+.button-whatsapp { background: #1f8f4e; border-color: #1f8f4e; }
+.button-whatsapp:hover { background: #1f8f4e; }
+.link-button { font-family: var(--type); text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.75rem; }
+
+/* Badges en tampons */
+.badge { border-radius: 0; font-family: var(--type); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 400; font-size: 0.7rem; border-width: 2px; border-style: double; border-width: 3px; }
+
+/* Barre du haut : marque comme l'accueil */
+.admin-bar { background: rgba(14, 12, 11, 0.96); border-bottom: 1px solid #4a3c35; padding: 6px clamp(12px, 3vw, 28px); }
+.brand { display: inline-flex; flex-direction: column; line-height: 1; padding: 6px 0; }
+.brand-big { font-family: var(--display); font-style: italic; font-size: 1.45rem; color: var(--cream); }
+.brand-small { font-family: var(--type); text-transform: uppercase; letter-spacing: 0.22em; font-size: 0.6rem; color: var(--red); margin-top: 5px; }
+.brand[aria-current="page"] { text-decoration: none; }
+.brand[aria-current="page"] .brand-big { text-decoration: underline; text-decoration-color: var(--red); text-underline-offset: 6px; text-decoration-thickness: 1px; }
+.admin-bar-top > a:not(.brand), .bar-link, .admin-bar .link-button { font-family: var(--type); text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.75rem; color: var(--cream); }
+.bar-link { text-decoration: none; border-bottom: 1px solid var(--red); padding-bottom: 2px; }
+.admin-bar nav { border-top-color: #2c2420; }
+.admin-bar nav a { font-family: var(--type); text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.75rem; border-radius: 0; }
+.admin-bar nav a[aria-current="page"] { background: transparent; color: var(--cream); box-shadow: inset 0 -2px 0 var(--red); }
+
+/* Couvertures et vignettes : cadre net */
+.hero-cover, .scenario-cover, .party-thumb, .avatar, .avatar-thumb { border-radius: 0; }
+.access-code { border-radius: 0; font-family: var(--type); border-color: var(--red); }
+.buy .price { font-family: var(--display); }
+.scenario-tile, .landing-steps li { border-radius: 0; }
+.outfit .avatar { border-radius: 0; }
+
+/* Pied de page et mentions légales */
+.site-foot { border-top: 1px solid var(--border); padding: 22px 16px 34px; text-align: center; color: var(--muted); font-family: var(--type); text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.7rem; }
+.site-foot p { margin: 0; }
+.site-foot a { color: var(--cream); }
+.site-foot-brand { color: var(--red); }
+.legal { max-width: 720px; }
+.legal h2 { margin-top: 34px; }
+.legal p, .legal li { color: var(--text); line-height: 1.7; }
+.legal-ai { background: var(--paper); color: #241c18; padding: 22px 24px; margin: 24px 0 10px; box-shadow: 6px 6px 0 #000; }
+.legal-ai p { color: #241c18; }
+.legal-ai a { color: var(--red); }
+.typewriter-label { font-family: var(--type); text-transform: uppercase; letter-spacing: 0.2em; font-size: 0.75rem; color: var(--red) !important; margin: 0 0 8px; }

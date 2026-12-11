@@ -33,14 +33,14 @@ function page_header(string $title, ?array $organizer = null, string $active = '
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
     <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-    <link rel="stylesheet" href="/assets/app.css?v=14">
+    <link rel="stylesheet" href="/assets/app.css?v=16">
     <script src="/assets/app.js?v=4" defer></script>
 </head>
 <body<?= $organizer ? ' class="admin"' : ($active === 'home' ? ' class="home"' : '') ?>>
 <?php if ($organizer): ?>
 <header class="admin-bar">
     <div class="admin-bar-top">
-        <a class="brand" href="/organisateur/"<?= $current('parties') ?>>Les murder parties de la Tanière Geek</a>
+        <a class="brand" href="/organisateur/"<?= $current('parties') ?>><span class="brand-big">Les murder parties</span> <span class="brand-small">de la Tanière Geek</span></a>
         <?php if (!empty($organizer['admin'])): ?><a href="/admin/"<?= $current('admin') ?>>Admin</a><?php endif; ?>
         <form method="post" action="/organisateur/deconnexion.php">
             <?= csrf_field() ?>
@@ -55,11 +55,11 @@ function page_header(string $title, ?array $organizer = null, string $active = '
     </nav>
     <?php endif; ?>
 </header>
-<?php elseif ($active === 'shop'): ?>
+<?php elseif ($active !== 'home'): ?>
 <header class="admin-bar public-bar">
     <div class="admin-bar-top">
-        <a class="brand" href="/">Les murder parties de la Tanière Geek</a>
-        <a class="button button-secondary button-small" href="/organisateur/connexion.php">Se connecter</a>
+        <a class="brand" href="/"><span class="brand-big">Les murder parties</span> <span class="brand-small">de la Tanière Geek</span></a>
+        <?php if ($active !== 'player'): ?><a class="bar-link" href="/organisateur/connexion.php">Se connecter</a><?php endif; ?>
     </div>
 </header>
 <?php endif; ?>
@@ -74,6 +74,9 @@ function page_footer(): void
 {
     ?>
 </main>
+<footer class="site-foot">
+    <p><span class="site-foot-brand">Les murder parties de la Tanière Geek</span> · <a href="/mentions-legales.php">Mentions légales</a> · <a href="mailto:latanieregeek@gmail.com">Contact</a></p>
+</footer>
 </body>
 </html>
 <?php

@@ -15,7 +15,7 @@ $slug = is_string($_GET['s'] ?? null) ? $_GET['s'] : '';
 $event = find_party_by_slug($slug);
 if (!$event) {
     http_response_code(404);
-    page_header('Murder party introuvable');
+    page_header('Murder party introuvable', null, 'player');
     echo '<section class="card narrow"><h1>Murder party introuvable</h1><p>Vérifie le lien que l’organisateur t’a envoyé.</p></section>';
     page_footer();
     exit;
@@ -67,7 +67,7 @@ if (is_post()) {
 $registered = !$errors && ($_GET['inscrit'] ?? '') === '1';
 
 $cover = scenario_cover($event['scenario'] ?? null);
-page_header($event['name'], null, '', null, [
+page_header($event['name'], null, 'player', null, [
     'title'       => $event['name'] . ' — murder party',
     'description' => mb_strimwidth(trim($event['pitch']) !== '' ? $event['pitch'] : 'Inscris-toi et reçois ta fiche personnage par e-mail.', 0, 200, '…'),
     'image'       => $cover ? site_url($cover) : site_url('/icons/icon-512.png'),
