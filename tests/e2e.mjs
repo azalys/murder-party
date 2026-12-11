@@ -93,9 +93,11 @@ try {
     assert.match(orga.url(), /connexion\.php$/);
   });
 
-  await check('accueil : lien vers la création de compte', async () => {
+  await check('accueil : scénarios, prix, lien vers la création de compte', async () => {
     await orga.goto(BASE + '/');
-    await orga.getByRole('link', { name: 'Créer un compte organisateur' }).click();
+    assert.equal(await orga.locator('.scenario-grid li').count(), 8);
+    await orga.getByText('9,90 €').first().waitFor();
+    await orga.getByRole('link', { name: 'Organiser ma soirée' }).first().click();
     await orga.waitForURL(/creer-compte\.php$/);
   });
 
