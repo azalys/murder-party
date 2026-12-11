@@ -29,7 +29,7 @@ page_header('Murder party — ta soirée enquête clé en main', null, '', null,
         <p class="pitch">Choisis une enquête, invite tes amis : chacun reçoit son personnage, ses secrets et l’idée de costume. Toi, tu n’as plus qu’à servir l’apéro.</p>
         <p class="landing-cta">
             <a class="button" href="/organisateur/creer-compte.php">Organiser ma soirée</a>
-            <span class="price-tag"><strong><?= h($price) ?></strong> la soirée</span>
+            <span class="price-tag"><strong><?= h($price) ?></strong> la soirée · de 4 à 10 joueurs</span>
         </p>
     </div>
 </section>
@@ -62,7 +62,7 @@ page_header('Murder party — ta soirée enquête clé en main', null, '', null,
 </section>
 
 <section class="landing-offer card" aria-labelledby="offer-title">
-    <h2 id="offer-title"><?= h($price) ?> <span>la soirée, pour toute la tablée</span></h2>
+    <h2 id="offer-title"><?= h($price) ?> <span>la soirée, pour toute la tablée : de 4 à 10 joueurs</span></h2>
     <ul class="offer-list">
         <li>Scénario complet : intrigue, indices, déroulé et solution</li>
         <li>10 fiches personnages avec secrets et objectifs</li>
