@@ -388,3 +388,7 @@ progress.bar::-moz-progress-bar { background: var(--bordeaux-light); }
 .page-wide .landing-hero-img { height: clamp(460px, 78vh, 760px); }
 .button-small { padding: 6px 14px; font-size: 0.9rem; min-height: 0; }
 .public-bar .brand { text-decoration: none; }
+.share-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+.share-actions .button { flex: 1 1 auto; min-width: 120px; }
+.button-whatsapp { background: #1f8f4e; border-color: #1f8f4e; color: #fff; }
+.button-whatsapp:hover { background: #1a7a43; }

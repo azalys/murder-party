@@ -90,6 +90,16 @@ page_header($isNew ? 'Nouvelle murder party' : 'Soirée — ' . $party['name'], 
             <input type="text" readonly value="<?= h(public_party_url($party)) ?>" id="share-link" aria-label="Lien d’inscription">
             <button type="button" class="button button-secondary" data-copy="#share-link">Copier</button>
         </div>
+        <?php
+        $shareUrl = public_party_url($party);
+        $when = trim(($party['event_date'] ? format_event_date($party['event_date']) : '') . ($party['event_time'] ? ' à ' . format_event_time($party['event_time']) : ''));
+        $shareText = 'Tu es invité·e à ma murder party « ' . $party['name'] . ' »' . ($when !== '' ? ', ' . mb_strtolower(mb_substr($when, 0, 1)) . mb_substr($when, 1) : '') . ' ! Inscris-toi ici pour recevoir ton personnage : ';
+        ?>
+        <div class="share-actions">
+            <button type="button" class="button share-native" data-share-url="<?= h($shareUrl) ?>" data-share-text="<?= h($shareText) ?>" data-share-title="<?= h($party['name']) ?>" hidden>Partager…</button>
+            <a class="button button-whatsapp" href="https://wa.me/?text=<?= h(rawurlencode($shareText . $shareUrl)) ?>" target="_blank" rel="noopener">WhatsApp</a>
+            <a class="button button-secondary" href="mailto:?subject=<?= h(rawurlencode('Invitation : murder party « ' . $party['name'] . ' »')) ?>&amp;body=<?= h(rawurlencode($shareText . "\n\n" . $shareUrl . "\n\nÀ très vite !")) ?>">E-mail</a>
+        </div>
         <p class="meta"><a href="<?= h(public_party_path($party)) ?>" target="_blank" rel="noopener">Voir la page d’inscription</a></p>
     </section>
 <?php endif; ?>

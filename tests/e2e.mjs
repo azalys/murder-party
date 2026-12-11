@@ -281,6 +281,10 @@ try {
     await orga.fill('#location', 'Manoir des Ifs, 12 rue des Lilas, Lyon');
     await orga.getByRole('button', { name: 'Enregistrer' }).click();
     await orga.getByText('Informations de la soirée enregistrées.').waitFor();
+    const wa = decodeURIComponent((await orga.getByRole('link', { name: 'WhatsApp' }).getAttribute('href')).replace('https://wa.me/?text=', ''));
+    assert.equal(wa, `Tu es invité·e à ma murder party « Le Dernier Toast », samedi 13 février 2027 à 20h30 ! Inscris-toi ici pour recevoir ton personnage : ${publicUrl}`);
+    const mailto = await orga.getByRole('link', { name: 'E-mail', exact: true }).getAttribute('href');
+    assert.ok(mailto.startsWith('mailto:?subject=') && decodeURIComponent(mailto).includes(publicUrl));
     await orga.screenshot({ path: join(SHOTS, '0-reglages.png'), fullPage: true });
   });
 

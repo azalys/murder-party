@@ -50,6 +50,15 @@ document.addEventListener('click', async (event) => {
     setTimeout(() => { button.textContent = label; }, 2000);
 });
 
+// Bouton « Partager… » : menu de partage du téléphone (WhatsApp, SMS, Messenger…), seulement s'il existe.
+document.querySelectorAll('[data-share-url]').forEach((button) => {
+    if (!navigator.share) return;
+    button.hidden = false;
+    button.addEventListener('click', () => {
+        navigator.share({ title: button.dataset.shareTitle, text: button.dataset.shareText, url: button.dataset.shareUrl }).catch(() => {});
+    });
+});
+
 // Webapp : installable sur l'écran d'accueil, page claire hors ligne.
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
