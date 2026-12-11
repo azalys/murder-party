@@ -21,7 +21,7 @@ page_header('Mentions légales', current_organizer(), 'legal');
         <p>Si quelque chose ne fonctionne pas, ou si un contenu te pose problème, écris-nous à <a href="mailto:<?= h($contact) ?>"><?= h($contact) ?></a>. Nous répondons vite.</p>
     </section>
 
-    <h2>Éditeur du site</h2>
+    <h2 id="contact">Éditeur du site</h2>
     <p>Les murder parties de la Tanière Geek<br>
     Contact : <a href="mailto:<?= h($contact) ?>"><?= h($contact) ?></a></p>
 
