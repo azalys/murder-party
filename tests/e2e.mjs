@@ -61,7 +61,16 @@ const VICTOR = {
   outfit_simple: 'Chemise blanche et pantalon sombre.',
 };
 
-const browser = await chromium.launch();
+const realBrowser = await chromium.launch();
+// Les tests répondent « Refuser » au bandeau cookies d'avance (sauf le test dédié).
+const browser = {
+  close: () => realBrowser.close(),
+  newContext: async (options = {}) => {
+    const context = await realBrowser.newContext(options);
+    await context.addInitScript(() => { try { localStorage.setItem('mp-cookies', 'no'); } catch {} });
+    return context;
+  },
+};
 const jsErrors = [];
 const phone = () => browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 const watch = (page, { expect404 = false } = {}) => {
@@ -782,6 +791,24 @@ try {
     assert.equal(await pub.locator('link[rel=canonical]').getAttribute('href'), `${BASE}/`);
     const res = await pub.request.get(publicUrl);
     assert.match(res.headers()['x-robots-tag'] || '', /noindex/);
+  });
+
+  await check('bandeau cookies : Google chargé seulement après « Accepter »', async () => {
+    const page = await (await realBrowser.newContext()).newPage();
+    const google = [];
+    await page.route('https://www.googletagmanager.com/**', (route) => { google.push(route.request().url()); route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }); });
+    await page.goto(BASE + '/');
+    await page.getByRole('dialog', { name: 'Cookies' }).waitFor();
+    assert.equal(google.length, 0);
+    await page.getByRole('button', { name: 'Refuser' }).click();
+    await page.reload();
+    assert.ok(await page.locator('#cookie-banner').isHidden());
+    assert.equal(google.length, 0);
+    await page.locator('.site-foot').getByRole('button', { name: 'Cookies' }).click();
+    await page.getByRole('button', { name: 'Accepter' }).click();
+    await page.waitForTimeout(200);
+    assert.deepEqual(google, ['https://www.googletagmanager.com/gtm.js?id=GTM-T6XHG8KH']);
+    await page.context().close();
   });
 
   await check('mentions légales accessibles depuis le pied de page', async () => {

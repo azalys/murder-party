@@ -40,8 +40,9 @@ function page_header(string $title, ?array $organizer = null, string $active = '
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
     <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-    <link rel="stylesheet" href="/assets/app.css?v=17">
+    <link rel="stylesheet" href="/assets/app.css?v=18">
     <script src="/assets/app.js?v=4" defer></script>
+    <script src="/assets/consent.js?v=1" defer></script>
 </head>
 <body<?= $organizer ? ' class="admin"' : ($active === 'home' ? ' class="home"' : '') ?>>
 <?php if ($organizer): ?>
@@ -82,8 +83,15 @@ function page_footer(): void
     ?>
 </main>
 <footer class="site-foot">
-    <p><span class="site-foot-brand">Les murder parties de la Tanière Geek</span> · <a href="/mentions-legales.php">Mentions légales</a> · <a href="mailto:latanieregeek@gmail.com">Contact</a></p>
+    <p><span class="site-foot-brand">Les murder parties de la Tanière Geek</span> · <a href="/mentions-legales.php">Mentions légales</a> · <a href="mailto:latanieregeek@gmail.com">Contact</a> · <button type="button" class="link-button" data-cookies="settings">Cookies</button></p>
 </footer>
+<div class="cookie-banner" id="cookie-banner" role="dialog" aria-labelledby="cookie-title" hidden>
+    <p><strong id="cookie-title">Cookies</strong> On aimerait mesurer l’audience du site avec Google Analytics, pour savoir ce qui vous plaît. Rien de publicitaire. <a href="/mentions-legales.php#cookies">En savoir plus</a></p>
+    <div class="cookie-actions">
+        <button type="button" class="button button-secondary" data-cookies="refuse">Refuser</button>
+        <button type="button" class="button" data-cookies="accept">Accepter</button>
+    </div>
+</div>
 </body>
 </html>
 <?php

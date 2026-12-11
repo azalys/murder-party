@@ -599,3 +599,13 @@ input:focus, textarea:focus, select:focus { border-color: var(--red); box-shadow
 .faq summary::after { content: "+"; position: absolute; right: 6px; top: 12px; font-family: var(--type); font-size: 1.6rem; color: var(--red); }
 .faq details[open] summary::after { content: "–"; }
 .faq details p { margin: 0 0 20px; color: #cfc4b4; line-height: 1.7; max-width: 44em; }
+
+/* Bandeau cookies */
+.cookie-banner { position: fixed; z-index: 50; left: 12px; right: 12px; bottom: 12px; max-width: 640px; margin: 0 auto; background: var(--paper); color: #241c18; padding: 18px 20px; box-shadow: 6px 6px 0 #000; display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; }
+.cookie-banner[hidden] { display: none; }
+.cookie-banner p { margin: 0; flex: 1 1 300px; line-height: 1.5; font-size: 0.95rem; }
+.cookie-banner strong { display: block; font-family: var(--type); text-transform: uppercase; letter-spacing: 0.18em; font-size: 0.75rem; color: var(--red); font-weight: 400; margin-bottom: 4px; }
+.cookie-banner a { color: var(--red); }
+.cookie-actions { display: flex; gap: 10px; }
+.cookie-banner .button-secondary { color: #241c18; border-color: #241c18; }
+.site-foot .link-button { color: var(--cream); font-size: inherit; letter-spacing: inherit; text-decoration: underline; }
