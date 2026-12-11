@@ -410,7 +410,7 @@ progress.bar::-moz-progress-bar { background: var(--bordeaux-light); }
 /* En-tête */
 .masthead { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding: 22px 0 18px; border-bottom: 1px solid #4a3c35; margin-bottom: 0; }
 .wordmark { text-decoration: none; color: var(--cream); line-height: 1; }
-.wordmark-small { display: block; font-family: var(--type); text-transform: uppercase; letter-spacing: 0.28em; font-size: 0.72rem; color: var(--red); margin-bottom: 6px; }
+.wordmark-small { display: block; font-family: var(--type); text-transform: uppercase; letter-spacing: 0.28em; font-size: 0.72rem; color: var(--red); margin-top: 10px; }
 .wordmark-big { display: block; font-family: var(--display); font-size: clamp(1.9rem, 5vw, 3.1rem); font-style: italic; }
 .masthead-login { font-family: var(--type); text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.8rem; color: var(--cream); text-decoration: none; border-bottom: 1px solid var(--red); padding-bottom: 3px; white-space: nowrap; }
 .masthead-login:hover { color: #fff; border-bottom-color: var(--cream); }

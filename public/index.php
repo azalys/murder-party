@@ -24,8 +24,8 @@ $n = 0;
 ?>
 <header class="masthead">
     <a class="wordmark" href="/">
-        <span class="wordmark-small">Les murder parties de</span>
-        <span class="wordmark-big">la Tanière Geek</span>
+        <span class="wordmark-big">Les murder parties</span>
+        <span class="wordmark-small">de la Tanière Geek</span>
     </a>
     <a class="masthead-login" href="/organisateur/connexion.php">Se connecter</a>
 </header>
