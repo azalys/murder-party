@@ -386,3 +386,5 @@ progress.bar::-moz-progress-bar { background: var(--bordeaux-light); }
 .page-wide .landing-steps ol { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .page-wide .landing-offer { max-width: 760px; margin-inline: auto; }
 .page-wide .landing-hero-img { height: clamp(460px, 78vh, 760px); }
+.button-small { padding: 6px 14px; font-size: 0.9rem; min-height: 0; }
+.public-bar .brand { text-decoration: none; }

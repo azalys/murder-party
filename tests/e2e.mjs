@@ -98,7 +98,7 @@ try {
     assert.equal(await orga.locator('.scenario-grid li').count(), 8);
     await orga.getByText('9,90 €').first().waitFor();
     await orga.getByRole('link', { name: 'Choisir mon enquête' }).first().waitFor();
-    await orga.getByRole('link', { name: 'Se connecter' }).waitFor();
+    await orga.locator('.public-bar').getByRole('link', { name: 'Se connecter' }).waitFor();
     await orga.goto(`${BASE}/organisateur/creer-compte.php`);
   });
 
@@ -149,6 +149,9 @@ try {
 
   await check('déconnexion, mauvais mot de passe, reconnexion', async () => {
     await orga.getByRole('button', { name: 'Déconnexion' }).click();
+    await orga.waitForURL(`${BASE}/`);
+    await orga.getByText('Tu es déconnecté·e.').waitFor();
+    await orga.locator('.public-bar').getByRole('link', { name: 'Se connecter' }).click();
     await orga.waitForURL(/connexion\.php$/);
     await orga.fill('#email', 'orga@example.test');
     await orga.fill('#password', 'pas-le-bon-mot-de-passe');

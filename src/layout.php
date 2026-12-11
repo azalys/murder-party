@@ -33,7 +33,7 @@ function page_header(string $title, ?array $organizer = null, string $active = '
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
     <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-    <link rel="stylesheet" href="/assets/app.css?v=10">
+    <link rel="stylesheet" href="/assets/app.css?v=11">
     <script src="/assets/app.js?v=3" defer></script>
 </head>
 <body<?= $organizer ? ' class="admin"' : '' ?>>
@@ -54,6 +54,13 @@ function page_header(string $title, ?array $organizer = null, string $active = '
         <a href="<?= h(party_url('reglages.php', $party)) ?>"<?= $current('event') ?>>Soirée</a>
     </nav>
     <?php endif; ?>
+</header>
+<?php elseif (in_array($active, ['home', 'shop'], true)): ?>
+<header class="admin-bar public-bar">
+    <div class="admin-bar-top">
+        <a class="brand" href="/">Les murder parties de la Tanière Geek</a>
+        <a class="button button-secondary button-small" href="/organisateur/connexion.php">Se connecter</a>
+    </div>
 </header>
 <?php endif; ?>
 <main class="page<?= in_array($active, ['parties', 'admin', 'home', 'shop'], true) ? ' page-wide' : '' ?>">

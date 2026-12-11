@@ -10,4 +10,4 @@ if (!is_post()) {
 check_csrf();
 logout_organizer();
 flash('info', 'Tu es déconnecté·e.');
-redirect('/organisateur/connexion.php');
+redirect('/');

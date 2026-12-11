@@ -77,6 +77,6 @@ page_header('Murder party — ta soirée enquête clé en main', null, 'home', n
     <p class="help">Choisis ton enquête, crée ton compte gratuit, paie par Stripe : ta soirée est prête.</p>
 </section>
 
-<p class="center switch">Déjà un compte ? <a href="/organisateur/connexion.php">Se connecter</a> · Tu es joueur ? Utilise le lien envoyé par ton organisateur.</p>
+<p class="center switch">Déjà acheté une soirée ? <a href="/organisateur/connexion.php">Connecte-toi à ton espace</a> · Tu es joueur ? Utilise le lien envoyé par ton organisateur.</p>
 <?php
 page_footer();
